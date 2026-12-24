@@ -1,0 +1,13 @@
+# base de données et secret local
+data/
+*.db
+.secret_key
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# divers
+.DS_Store

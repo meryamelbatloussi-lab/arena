@@ -1,0 +1,11 @@
+{
+  "name": "tms-ui-tests",
+  "private": true,
+  "description": "Test navigateur du frontend TMS (jsdom) — le serveur doit tourner sur http://127.0.0.1:8000",
+  "scripts": {
+    "smoke": "node ui-smoke.js"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.0"
+  }
+}

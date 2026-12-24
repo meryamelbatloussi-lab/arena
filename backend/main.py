@@ -1,0 +1,482 @@
+"""TMS backend : FastAPI + SQLite + frontend statique.
+
+Lancer (depuis la racine du projet) :
+    uvicorn backend.main:app --reload
+Application :   http://127.0.0.1:8000
+Docs auto :     http://127.0.0.1:8000/docs
+
+Variables d'environnement utiles :
+    TMS_DB        chemin du fichier SQLite      (defaut : data/tms.db)
+    SECRET_KEY    cle de signature des jetons   (defaut : generee dans .secret_key)
+    ADMIN_PASSWORD mot de passe admin initial   (defaut : atlas2026)
+    CORS          origines autorisees, separes par des virgules (defaut : *)
+"""
+import os, sqlite3, hashlib, hmac, secrets, json, datetime as dt
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Optional
+
+import jwt
+from fastapi import FastAPI, Depends, HTTPException, WebSocket, WebSocketDisconnect, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.security import HTTPBearer
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+ROOT = Path(__file__).resolve().parent.parent
+FRONTEND = ROOT / "frontend"
+
+
+def _db_path() -> str:
+    p = Path(os.getenv("TMS_DB") or ROOT / "data" / "tms.db")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return str(p)
+
+
+DB = _db_path()
+
+
+def _secret() -> str:
+    """Cle stable entre deux redemarrages (sinon tous les jetons sautent en --reload)."""
+    env = os.getenv("SECRET_KEY")
+    if env:
+        return env
+    f = Path(os.getenv("TMS_SECRET_FILE") or ROOT / ".secret_key")
+    if f.exists() and f.read_text().strip():
+        return f.read_text().strip()
+    s = secrets.token_hex(32)
+    try:
+        f.write_text(s)
+        f.chmod(0o600)
+    except OSError:
+        pass
+    return s
+
+
+SECRET = _secret()
+STAFF_ROLES = ("admin", "dispatcher")
+ALL_ROLES = ("admin", "dispatcher", "chauffeur")
+
+
+def db():
+    c = sqlite3.connect(DB, check_same_thread=False)
+    c.row_factory = sqlite3.Row
+    c.execute("PRAGMA foreign_keys=ON")
+    return c
+
+
+def q(sql, args=(), one=False, commit=False):
+    c = db()
+    try:
+        cur = c.execute(sql, args)
+        if commit:
+            c.commit()
+            return cur.lastrowid
+        r = [dict(x) for x in cur.fetchall()]
+        return (r[0] if r else None) if one else r
+    finally:
+        c.close()
+
+
+# ---------- mots de passe et jetons ----------
+def hash_pw(p, salt=None):
+    salt = salt or secrets.token_hex(8)
+    return salt + "$" + hashlib.pbkdf2_hmac("sha256", p.encode(), salt.encode(), 200_000).hex()
+
+
+def check_pw(p, h):
+    s = h.split("$")[0]
+    return hmac.compare_digest(hash_pw(p, s), h)
+
+
+bearer = HTTPBearer(auto_error=False)
+
+
+def user(cred=Depends(bearer)):
+    if not cred:
+        raise HTTPException(401, "Connexion requise")
+    try:
+        d = jwt.decode(cred.credentials, SECRET, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        raise HTTPException(401, "Session expirée")
+    return d
+
+
+def need(*roles):
+    def f(u=Depends(user)):
+        if u["role"] not in roles:
+            raise HTTPException(403, "Accès refusé")
+        return u
+
+    return f
+
+
+STAFF = need(*STAFF_ROLES)
+ANY = need(*ALL_ROLES)
+
+# ---------- base de données ----------
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE, pw TEXT, role TEXT, name TEXT, driver_id INTEGER);
+CREATE TABLE IF NOT EXISTS trucks(id INTEGER PRIMARY KEY, plate TEXT UNIQUE NOT NULL, type TEXT, km INTEGER DEFAULT 0, service TEXT, ins TEXT, photo TEXT);
+CREATE TABLE IF NOT EXISTS drivers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, tel TEXT, permis TEXT, exp TEXT, note REAL DEFAULT 0, since INTEGER, truck_id INTEGER REFERENCES trucks(id), photo TEXT);
+CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, client TEXT NOT NULL, origin TEXT, dest TEXT, load TEXT, dur REAL DEFAULT 2, status TEXT DEFAULT 'a_affecter');
+CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, order_id INTEGER, truck_id INTEGER REFERENCES trucks(id), day TEXT, origin TEXT, dest TEXT, s REAL, e REAL, status TEXT DEFAULT 'planifie', client TEXT, load TEXT);
+CREATE TABLE IF NOT EXISTS invoices(n TEXT PRIMARY KEY, client TEXT, type TEXT, amt REAL, date TEXT, due TEXT, paid INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, truck_id INTEGER, type TEXT, text TEXT, date TEXT, resolved INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS positions(id INTEGER PRIMARY KEY, truck_id INTEGER, lat REAL, lng REAL, speed REAL, ts TEXT);
+CREATE INDEX IF NOT EXISTS ix_pos ON positions(truck_id, ts);
+CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
+"""
+
+
+def d(n):
+    """Date du jour + n jours, au format ISO."""
+    return (dt.date.today() + dt.timedelta(days=n)).isoformat()
+
+
+def init_db():
+    c = db()
+    try:
+        c.executescript(SCHEMA)
+        if not c.execute("SELECT 1 FROM users").fetchone():
+            pw = os.getenv("ADMIN_PASSWORD", "atlas2026")
+            c.execute("INSERT INTO users(email,pw,role,name) VALUES(?,?,?,?)",
+                      ("youssef@atlas.ma", hash_pw(pw), "admin", "Youssef"))
+            for t in [("12345-A-1", "Semi 24 t", 182400, d(12), d(210)),
+                      ("67890-B-6", "Porteur 12 t", 96350, d(48), d(120)),
+                      ("24680-A-9", "Frigo 8 t", 141800, d(-3), d(300)),
+                      ("13579-D-1", "Fourgon 3 t", 58200, d(75), d(25))]:
+                c.execute("INSERT INTO trucks(plate,type,km,service,ins) VALUES(?,?,?,?,?)", t)
+            for i, x in enumerate([("Hassan Benali", "06 61 22 40 18", "EC", d(420), 4.8, 2016),
+                                   ("Karim El Idrissi", "06 62 77 19 03", "C", d(95), 4.6, 2019),
+                                   ("Mohamed Amrani", "06 70 15 88 42", "C", d(610), 4.9, 2014),
+                                   ("Saïd Ouhssain", "06 64 30 51 27", "B", d(22), 4.4, 2021)], 1):
+                c.execute("INSERT INTO drivers(name,tel,permis,exp,note,since,truck_id) VALUES(?,?,?,?,?,?,?)",
+                          (*x, i))
+            c.execute("INSERT INTO settings VALUES('tva','20'),('company','TMS')")
+            c.commit()
+    finally:
+        c.close()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="TMS API", version="1.0.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS", "*").split(","),
+                   allow_methods=["*"], allow_headers=["*"])
+
+
+# ---------- modèles d'entrée ----------
+class Login(BaseModel):
+    email: str
+    password: str
+
+
+class TruckIn(BaseModel):
+    plate: str = Field(min_length=3)
+    type: str
+    km: int = 0
+    service: str
+    ins: str
+    driver_id: Optional[int] = None
+
+
+class DriverIn(BaseModel):
+    name: str
+    tel: str
+    permis: str
+    exp: str
+    truck_id: Optional[int] = None
+
+
+class OrderIn(BaseModel):
+    client: str
+    origin: str
+    dest: str
+    load: str
+    dur: float = 2
+
+
+class Assign(BaseModel):
+    truck_id: int
+    day: str
+
+
+class StatusIn(BaseModel):
+    status: str = Field(pattern="^(planifie|route|retard|livre)$")
+
+
+class InvoiceIn(BaseModel):
+    client: str
+    type: str
+    amt: float = Field(gt=0)
+    due_days: int = 30
+
+
+class IncidentIn(BaseModel):
+    truck_id: int
+    type: str
+    text: str
+
+
+class GpsIn(BaseModel):
+    truck_id: int
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    speed: float = 0
+
+
+# ---------- divers ----------
+@app.get("/api/health")
+def health():
+    """Utilise par le frontend pour savoir s'il parle au vrai backend."""
+    return {"ok": True, "mode": "api", "version": app.version}
+
+
+@app.get("/api/me")
+def me(u=Depends(ANY)):
+    return {"role": u["role"], "name": u["name"], "driver_id": u.get("driver_id")}
+
+
+# ---------- authentification ----------
+@app.post("/api/auth/login")
+def login(b: Login):
+    u = q("SELECT * FROM users WHERE email=?", (b.email.lower().strip(),), one=True)
+    if not u or not check_pw(b.password, u["pw"]):
+        raise HTTPException(401, "Email ou mot de passe incorrect")
+    tok = jwt.encode({"sub": str(u["id"]), "role": u["role"], "name": u["name"], "driver_id": u["driver_id"],
+                      "exp": dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=12)},
+                     SECRET, algorithm="HS256")
+    return {"token": tok, "role": u["role"], "name": u["name"]}
+
+
+# ---------- flotte et chauffeurs ----------
+@app.get("/api/trucks")
+def trucks(u=Depends(ANY)):
+    return q("SELECT t.*, (SELECT name FROM drivers WHERE truck_id=t.id) AS driver FROM trucks t")
+
+
+@app.post("/api/trucks", status_code=201)
+def add_truck(b: TruckIn, u=Depends(STAFF)):
+    if q("SELECT 1 FROM trucks WHERE plate=?", (b.plate,), one=True):
+        raise HTTPException(409, "Cette immatriculation existe déjà")
+    tid = q("INSERT INTO trucks(plate,type,km,service,ins) VALUES(?,?,?,?,?)",
+            (b.plate, b.type, b.km, b.service, b.ins), commit=True)
+    if b.driver_id:
+        q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (tid,), commit=True)
+        q("UPDATE drivers SET truck_id=? WHERE id=?", (tid, b.driver_id), commit=True)
+    return {"id": tid}
+
+
+@app.get("/api/drivers")
+def drivers(u=Depends(STAFF)):
+    return q("SELECT * FROM drivers")
+
+
+@app.post("/api/drivers", status_code=201)
+def add_driver(b: DriverIn, u=Depends(STAFF)):
+    if b.truck_id:
+        # un camion = un chauffeur
+        q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (b.truck_id,), commit=True)
+    return {"id": q("INSERT INTO drivers(name,tel,permis,exp,since,truck_id) VALUES(?,?,?,?,?,?)",
+                    (b.name, b.tel, b.permis, b.exp, dt.date.today().year, b.truck_id), commit=True)}
+
+
+# ---------- commandes, planning ----------
+@app.get("/api/orders")
+def orders(u=Depends(STAFF)):
+    return q("SELECT * FROM orders WHERE status='a_affecter'")
+
+
+@app.post("/api/orders", status_code=201)
+def add_order(b: OrderIn, u=Depends(STAFF)):
+    return {"id": q("INSERT INTO orders(client,origin,dest,load,dur) VALUES(?,?,?,?,?)",
+                    (b.client, b.origin, b.dest, b.load, b.dur), commit=True)}
+
+
+@app.post("/api/orders/{oid}/assign", status_code=201)
+def assign(oid: int, b: Assign, u=Depends(STAFF)):
+    o = q("SELECT * FROM orders WHERE id=? AND status='a_affecter'", (oid,), one=True)
+    if not o:
+        raise HTTPException(404, "Commande introuvable ou déjà affectée")
+    if not q("SELECT 1 FROM trucks WHERE id=?", (b.truck_id,), one=True):
+        raise HTTPException(404, "Camion introuvable")
+    if b.day < d(0):
+        raise HTTPException(422, "On ne planifie pas dans le passé")
+    last = q("SELECT MAX(e) m FROM trips WHERE truck_id=? AND day=?", (b.truck_id, b.day), one=True)["m"]
+    s = max(6.5, (last + .5) if last else 6.5)
+    e = s + o["dur"]
+    if e > 22:
+        raise HTTPException(409, "Pas de créneau libre ce jour-là pour ce camion")
+    tid = q("INSERT INTO trips(order_id,truck_id,day,origin,dest,s,e,client,load) VALUES(?,?,?,?,?,?,?,?,?)",
+            (oid, b.truck_id, b.day, o["origin"], o["dest"], s, e, o["client"], o["load"]), commit=True)
+    q("UPDATE orders SET status='affectee' WHERE id=?", (oid,), commit=True)
+    return {"trip_id": tid, "s": s, "e": e}
+
+
+@app.get("/api/trips")
+def trips(week_start: Optional[str] = None, u=Depends(ANY)):
+    if not week_start:
+        t = dt.date.today()
+        week_start = (t - dt.timedelta(days=t.weekday())).isoformat()  # lundi de la semaine
+    end = (dt.date.fromisoformat(week_start) + dt.timedelta(days=6)).isoformat()
+    sql, a = "SELECT * FROM trips WHERE day BETWEEN ? AND ? ORDER BY day, s", [week_start, end]
+    if u["role"] == "chauffeur":
+        sql = sql.replace("ORDER", "AND truck_id=(SELECT truck_id FROM drivers WHERE id=?) ORDER")
+        a.append(u["driver_id"])
+    return q(sql, a)
+
+
+@app.patch("/api/trips/{tid}/status")
+def trip_status(tid: int, b: StatusIn, u=Depends(ANY)):
+    if u["role"] == "chauffeur" and not q(
+            "SELECT 1 FROM trips t JOIN drivers d ON d.truck_id=t.truck_id WHERE t.id=? AND d.id=?",
+            (tid, u["driver_id"]), one=True):
+        raise HTTPException(403, "Ce trajet n'est pas le vôtre")
+    q("UPDATE trips SET status=? WHERE id=?", (b.status, tid), commit=True)
+    return {"ok": True}
+
+
+# ---------- facturation ----------
+@app.get("/api/invoices")
+def invoices(u=Depends(STAFF)):
+    tva = float(q("SELECT v FROM settings WHERE k='tva'", one=True)["v"])
+    return [{**i, "ttc": round(i["amt"] * (1 + tva / 100)),
+             "late": (not i["paid"]) and i["due"] < d(0)}
+            for i in q("SELECT * FROM invoices ORDER BY date DESC, n DESC")]
+
+
+@app.post("/api/invoices", status_code=201)
+def add_invoice(b: InvoiceIn, u=Depends(STAFF)):
+    y = dt.date.today().year
+    last = q("SELECT n FROM invoices WHERE n LIKE ? ORDER BY n DESC", (f"FAC-{y}-%",), one=True)
+    n = f"FAC-{y}-{(int(last['n'][-3:]) + 1 if last else 1):03d}"
+    q("INSERT INTO invoices(n,client,type,amt,date,due) VALUES(?,?,?,?,?,?)",
+      (n, b.client, b.type, b.amt, d(0), d(b.due_days)), commit=True)
+    return {"n": n}
+
+
+@app.post("/api/invoices/{n}/pay")
+def pay(n: str, u=Depends(STAFF)):
+    q("UPDATE invoices SET paid=1 WHERE n=?", (n,), commit=True)
+    return {"ok": True}
+
+
+# ---------- incidents et alertes ----------
+@app.post("/api/incidents", status_code=201)
+def add_incident(b: IncidentIn, u=Depends(ANY)):
+    return {"id": q("INSERT INTO incidents(truck_id,type,text,date) VALUES(?,?,?,?)",
+                    (b.truck_id, b.type, b.text,
+                     dt.datetime.now().isoformat(timespec="minutes")), commit=True)}
+
+
+@app.get("/api/incidents")
+def incidents(u=Depends(STAFF)):
+    return q("SELECT i.*, k.plate FROM incidents i JOIN trucks k ON k.id=i.truck_id WHERE resolved=0")
+
+
+@app.post("/api/incidents/{iid}/resolve")
+def resolve(iid: int, u=Depends(STAFF)):
+    q("UPDATE incidents SET resolved=1 WHERE id=?", (iid,), commit=True)
+    return {"ok": True}
+
+
+@app.get("/api/alerts")
+def alerts(u=Depends(STAFF)):
+    out, today = [], dt.date.today()
+    left = lambda s: (dt.date.fromisoformat(s) - today).days
+    for k in q("SELECT * FROM trucks"):
+        for f, lab in (("service", "Entretien"), ("ins", "Assurance")):
+            n = left(k[f])
+            if n < 30:
+                out.append({"urgent": n < 0, "text": f"{lab} {'dépassé' if n < 0 else f'dans {n} j'} : {k['plate']}"})
+    for x in q("SELECT * FROM drivers"):
+        n = left(x["exp"])
+        if n < 60:
+            out.append({"urgent": n < 0, "text": f"Permis de {x['name']} : {'expiré' if n < 0 else f'expire dans {n} j'}"})
+    for i in q("SELECT * FROM invoices WHERE paid=0 AND due<?", (d(0),)):
+        out.append({"urgent": True, "text": f"Facture {i['n']} en retard ({i['client']})"})
+    for t in q("SELECT t.*, k.plate FROM trips t JOIN trucks k ON k.id=t.truck_id WHERE t.status='retard'"):
+        out.append({"urgent": False, "text": f"Retard : {t['origin']} → {t['dest']} ({t['plate']})"})
+    for i in q("SELECT i.*, k.plate FROM incidents i JOIN trucks k ON k.id=i.truck_id WHERE resolved=0"):
+        out.append({"urgent": i["type"] in ("Panne", "Accident"),
+                    "text": f"{i['type']} : {i['plate']}, {i['text']}", "incident_id": i["id"]})
+    return sorted(out, key=lambda a: not a["urgent"])
+
+
+# ---------- GPS en direct ----------
+clients: set = set()
+
+
+@app.post("/api/gps", status_code=201)
+async def gps(b: GpsIn, u=Depends(ANY)):
+    if u["role"] == "chauffeur" and not q("SELECT 1 FROM drivers WHERE id=? AND truck_id=?",
+                                          (u["driver_id"], b.truck_id), one=True):
+        raise HTTPException(403, "Ce camion n'est pas le vôtre")
+    ts = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    q("INSERT INTO positions(truck_id,lat,lng,speed,ts) VALUES(?,?,?,?,?)",
+      (b.truck_id, b.lat, b.lng, b.speed, ts), commit=True)
+    msg = json.dumps({**b.model_dump(), "ts": ts})
+    for ws in list(clients):
+        try:
+            await ws.send_text(msg)
+        except Exception:
+            clients.discard(ws)
+    return {"ok": True}
+
+
+@app.get("/api/gps/latest")
+def latest(u=Depends(STAFF)):
+    return q("""SELECT p.* FROM positions p
+                JOIN (SELECT truck_id, MAX(ts) m FROM positions GROUP BY truck_id) x
+                  ON x.truck_id=p.truck_id AND x.m=p.ts""")
+
+
+@app.websocket("/ws/gps")
+async def ws_gps(ws: WebSocket, token: str = Query("")):
+    try:
+        p = jwt.decode(token, SECRET, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        await ws.close(code=4401)
+        return
+    if p["role"] == "chauffeur":
+        await ws.close(code=4403)
+        return
+    await ws.accept()
+    clients.add(ws)
+    try:
+        while True:
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        clients.discard(ws)
+
+
+# ---------- paramètres ----------
+@app.get("/api/settings")
+def get_settings(u=Depends(STAFF)):
+    return {r["k"]: r["v"] for r in q("SELECT * FROM settings")}
+
+
+@app.put("/api/settings")
+def put_settings(b: dict, u=Depends(need("admin"))):
+    for k in ("tva", "company"):
+        if k in b:
+            q("INSERT OR REPLACE INTO settings VALUES(?,?)", (k, str(b[k])), commit=True)
+    return {"ok": True}
+
+
+# ---------- frontend statique ----------
+# Monté en dernier : les routes /api et /ws passent avant.
+if FRONTEND.is_dir():
+    app.mount("/img", StaticFiles(directory=FRONTEND / "img"), name="img")
+
+    @app.get("/", include_in_schema=False)
+    def index():
+        return FileResponse(FRONTEND / "index.html")
+
+    app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")
