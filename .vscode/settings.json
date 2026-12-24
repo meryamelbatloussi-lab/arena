@@ -1,0 +1,13 @@
+{
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": ["backend/tests"],
+  "python.testing.unittestEnabled": false,
+  "python.terminal.activateEnvironment": true,
+  "files.eol": "\n",
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    ".venv": true
+  },
+  "search.exclude": { "data/**": true, ".venv/**": true }
+}

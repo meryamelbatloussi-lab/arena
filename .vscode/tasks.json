@@ -1,0 +1,42 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "TMS · 1 installer (.venv + dépendances)",
+      "type": "shell",
+      "command": "python3 -m venv .venv && .venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q -r requirements.txt",
+      "windows": {
+        "command": "python -m venv .venv && .venv\\Scripts\\python -m pip install -q --upgrade pip && .venv\\Scripts\\pip install -q -r requirements.txt"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "TMS · 2 données de démonstration",
+      "type": "shell",
+      "command": ".venv/bin/python -m backend.seed_demo",
+      "windows": { "command": ".venv\\Scripts\\python -m backend.seed_demo" },
+      "dependsOn": "TMS · 1 installer (.venv + dépendances)",
+      "problemMatcher": []
+    },
+    {
+      "label": "TMS · 3 lancer le serveur",
+      "type": "shell",
+      "command": ".venv/bin/python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000",
+      "windows": { "command": ".venv\\Scripts\\python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000" },
+      "dependsOn": "TMS · 2 données de démonstration",
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": [{ "regexp": "^$" }],
+        "background": { "activeOnStart": true, "beginsPattern": "Started server process", "endsPattern": "Application startup complete" }
+      }
+    },
+    {
+      "label": "TMS · tests",
+      "type": "shell",
+      "command": ".venv/bin/python -m pytest -q",
+      "windows": { "command": ".venv\\Scripts\\python -m pytest -q" },
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}

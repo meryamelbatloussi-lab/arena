@@ -1,0 +1,51 @@
+# Tester l'API depuis VS Code (extension "REST Client" de Huachao Mao).
+# Ouvrir ce fichier puis cliquer sur "Send Request" au-dessus de chaque requête.
+
+@base = http://127.0.0.1:8000
+
+### 1. Connexion — copier le "token" de la réponse dans @token ci-dessous
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "youssef@atlas.ma", "password": "atlas2026" }
+
+### 2. Coller le token ici
+@token = COLLER_LE_TOKEN
+
+### 3. État du serveur
+GET {{base}}/api/health
+
+### 4. Flotte
+GET {{base}}/api/trucks
+Authorization: Bearer {{token}}
+
+### 5. Planning de la semaine
+GET {{base}}/api/trips
+Authorization: Bearer {{token}}
+
+### 6. Commandes à affecter
+GET {{base}}/api/orders
+Authorization: Bearer {{token}}
+
+### 7. Créer puis affecter une commande
+# @name commande
+POST {{base}}/api/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "client": "Client REST", "origin": "Agadir", "dest": "Marrakech", "load": "6 palettes", "dur": 4 }
+
+###
+POST {{base}}/api/orders/{{commande.response.body.$.id}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "truck_id": 1, "day": "2026-12-26" }
+
+### 8. Factures + TVA
+GET {{base}}/api/invoices
+Authorization: Bearer {{token}}
+
+### 9. Alertes calculées
+GET {{base}}/api/alerts
+Authorization: Bearer {{token}}

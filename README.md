@@ -8,9 +8,11 @@ Application complète de gestion de flotte : **backend FastAPI + SQLite** et **f
 
 ## 1. Démarrage rapide
 
-```bash
-./scripts/run.sh                # crée le venv, installe, remplit la démo, lance le serveur
-```
+**Windows** : double-clic sur `run.bat`
+**macOS / Linux** : `./scripts/run.sh` (ou double-clic sur `run.command`)
+
+Les deux créent l'environnement virtuel, installent les dépendances, remplissent
+la base de démonstration et ouvrent <http://127.0.0.1:8000>.
 
 Ou à la main :
 
@@ -41,7 +43,30 @@ Le mot de passe initial se change avec `ADMIN_PASSWORD=...` **avant** le premier
 - **Alertes & rapports** : signalement d'incident, résolution, rapport par commande (téléchargement / impression PDF).
 - **Paramètres** : nom de société, agence, TVA (enregistrés côté serveur pour l'admin).
 
-## 3. Structure du projet
+## 3. Travailler dans VS Code
+
+1. Dézipper le projet, puis **Fichier → Ouvrir le dossier** sur le dossier `tms-app`.
+2. Accepter les extensions recommandées (Python, Pylance, REST Client).
+3. `Ctrl+Shift+P` → **Python: Select Interpreter** → choisir `./.venv` (créé au premier lancement).
+4. **F5** → la configuration « TMS · serveur (F5) » démarre uvicorn avec le débogueur,
+   puis ouvrir <http://127.0.0.1:8000>.
+
+Ce qui est déjà configuré dans `.vscode/` :
+
+| Élément | Rôle |
+|---|---|
+| `launch.json` | **F5** : serveur (uvicorn), tests API, simulateur GPS — points d'arrêt inclus |
+| `tasks.json` | `Ctrl+Shift+B` / « Run Task » : installer, données de démo, lancer, tester |
+| `settings.json` | pytest activé sur `backend/tests`, `__pycache__` masqué |
+| `extensions.json` | extensions recommandées |
+
+Pour tester l'API sans quitter l'éditeur : ouvrir `tests/api.http`, cliquer sur
+**Send Request** (extension REST Client) — connexion, flotte, planning, factures.
+
+> Si `run.bat` dit que Python est introuvable : installer Python 3.10+ depuis
+> <https://www.python.org/downloads/> en cochant **Add python.exe to PATH**.
+
+## 4. Structure du projet
 
 ```
 .
@@ -59,9 +84,15 @@ Le mot de passe initial se change avec `ADMIN_PASSWORD=...` **avant** le premier
 │       ├── ui-vehicles.js   # ajout de véhicule + page itinéraire (OSRM)
 │       └── ui-reports.js    # alertes et rapports
 ├── scripts/
-│   ├── run.sh               # démarrage en une commande
+│   ├── run.sh               # démarrage en une commande (macOS / Linux)
+│   ├── check.sh             # tests + syntaxe JS + compilation Python
 │   └── gps_sim.py           # simulateur GPS (positions + WebSocket)
-├── tests/ui-smoke.js        # test navigateur du frontend (jsdom)
+├── .vscode/                 # F5, tâches, pytest, extensions recommandées
+├── tests/
+│   ├── ui-smoke.js          # test navigateur du frontend (jsdom)
+│   └── api.http             # requêtes prêtes pour l'extension REST Client
+├── run.bat                  # démarrage Windows (double-clic)
+├── run.command              # démarrage macOS (double-clic)
 ├── requirements.txt
 └── data/tms.db              # base SQLite créée au premier lancement (ignorée par git)
 ```
@@ -83,7 +114,7 @@ L'interface n'a pas été réécrite : `api.js` fait la traduction entre les deu
 | `invoices[].date` / `due` = décalage en jours | dates ISO |
 | `settings.co` | `settings.company` |
 
-## 4. API
+## 5. API
 
 Toutes les routes `/api/*` (sauf `/api/health` et `/api/auth/login`) exigent un jeton : `Authorization: Bearer <token>`.
 
@@ -110,7 +141,7 @@ Toutes les routes `/api/*` (sauf `/api/health` et `/api/auth/login`) exigent un 
 
 Règles métier vérifiées par le serveur : immatriculation unique, un seul chauffeur par camion, pas d'affectation dans le passé, pas de chevauchement de créneaux (créneaux de 30 min entre deux trajets, fin à 22 h max), numérotation des factures, TVA appliquée au TTC.
 
-## 5. Tests
+## 6. Tests
 
 ```bash
 .venv/bin/python -m pytest -q                 # API : 1 test, ~30 vérifications
@@ -123,7 +154,7 @@ Test navigateur du frontend (optionnel, nécessite le serveur lancé) :
 cd tests && npm install && node ui-smoke.js   # simule connexion, commande, affectation, facture…
 ```
 
-## 6. Configuration
+## 7. Configuration
 
 | Variable | Défaut | Rôle |
 |---|---|---|
@@ -133,7 +164,7 @@ cd tests && npm install && node ui-smoke.js   # simule connexion, commande, affe
 | `CORS` | `*` | origines autorisées (séparées par des virgules) |
 | `PORT` | `8000` | port utilisé par `scripts/run.sh` |
 
-## 7. Notes et limites
+## 8. Notes et limites
 
 - Les **photos** (chauffeurs, véhicules) restent dans le `localStorage` du navigateur : elles ne sont pas envoyées au serveur.
 - Les graphiques (Chart.js), la carte (Leaflet) et les photos d'illustration viennent de CDN : sans internet, l'application fonctionne mais la carte et les graphiques sont désactivés (message affiché).
