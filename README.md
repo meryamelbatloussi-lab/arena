@@ -46,17 +46,26 @@ Le mot de passe initial se change avec `ADMIN_PASSWORD=...` **avant** le premier
 ## 3. Travailler dans VS Code
 
 1. Dézipper le projet, puis **Fichier → Ouvrir le dossier** sur le dossier `tms-app`.
-2. Accepter les extensions recommandées (Python, Pylance, REST Client).
-3. `Ctrl+Shift+P` → **Python: Select Interpreter** → choisir `./.venv` (créé au premier lancement).
-4. **F5** → la configuration « TMS · serveur (F5) » démarre uvicorn avec le débogueur,
-   puis ouvrir <http://127.0.0.1:8000>.
+2. Ouvrir le terminal intégré (**Terminal → Nouveau terminal**, ou `Ctrl+ù` / `Ctrl+\``).
+3. Taper la commande de démarrage :
+   - **Windows** : `.\run.bat`
+   - **macOS / Linux** : `./scripts/run.sh`
+4. C'est tout : le navigateur s'ouvre sur <http://127.0.0.1:8000>. Laisser ce terminal
+   ouvert (c'est le serveur) ; `Ctrl+C` pour l'arrêter.
+
+Ensuite seulement, **F5** fonctionne (la configuration « ▶ TMS (F5) » utilise `.venv`) :
+points d'arrêt dans `backend/main.py`, rechargement automatique du code.
+
+> Éviter de travailler dans un dossier synchronisé Google Drive : l'environnement
+> virtuel contient des milliers de fichiers et la synchronisation ralentit tout.
+> Copier le dossier sur le Bureau ou dans `Documents`.
 
 Ce qui est déjà configuré dans `.vscode/` :
 
 | Élément | Rôle |
 |---|---|
 | `launch.json` | **F5** : serveur (uvicorn), tests API, simulateur GPS — points d'arrêt inclus |
-| `tasks.json` | `Ctrl+Shift+B` / « Run Task » : installer, données de démo, lancer, tester |
+| `tasks.json` | **Terminal → Exécuter la tâche…** : « ▶ 1 · Démarrer l'application », « 🧪 2 · Tests API », « 🌍 3 · Simulateur GPS » |
 | `settings.json` | pytest activé sur `backend/tests`, `__pycache__` masqué |
 | `extensions.json` | extensions recommandées |
 

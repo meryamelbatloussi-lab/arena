@@ -2,40 +2,34 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "TMS · 1 installer (.venv + dépendances)",
+      "label": "▶ 1 · Démarrer l'application",
+      "detail": "Crée l'environnement, installe, remplit la démo et lance le serveur sur http://127.0.0.1:8000",
       "type": "shell",
-      "command": "python3 -m venv .venv && .venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q -r requirements.txt",
-      "windows": {
-        "command": "python -m venv .venv && .venv\\Scripts\\python -m pip install -q --upgrade pip && .venv\\Scripts\\pip install -q -r requirements.txt"
-      },
+      "windows": { "command": "cmd /c run.bat" },
+      "linux": { "command": "./scripts/run.sh" },
+      "osx": { "command": "./scripts/run.sh" },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "focus": true },
       "problemMatcher": []
     },
     {
-      "label": "TMS · 2 données de démonstration",
+      "label": "🧪 2 · Tests API",
+      "detail": "pytest sur une base temporaire (la vraie base n'est pas touchée)",
       "type": "shell",
-      "command": ".venv/bin/python -m backend.seed_demo",
-      "windows": { "command": ".venv\\Scripts\\python -m backend.seed_demo" },
-      "dependsOn": "TMS · 1 installer (.venv + dépendances)",
-      "problemMatcher": []
-    },
-    {
-      "label": "TMS · 3 lancer le serveur",
-      "type": "shell",
-      "command": ".venv/bin/python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000",
-      "windows": { "command": ".venv\\Scripts\\python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000" },
-      "dependsOn": "TMS · 2 données de démonstration",
-      "isBackground": true,
-      "problemMatcher": {
-        "pattern": [{ "regexp": "^$" }],
-        "background": { "activeOnStart": true, "beginsPattern": "Started server process", "endsPattern": "Application startup complete" }
-      }
-    },
-    {
-      "label": "TMS · tests",
-      "type": "shell",
-      "command": ".venv/bin/python -m pytest -q",
-      "windows": { "command": ".venv\\Scripts\\python -m pytest -q" },
+      "windows": { "command": "cmd /c .venv\\Scripts\\python -m pytest -q" },
+      "linux": { "command": ".venv/bin/python -m pytest -q" },
+      "osx": { "command": ".venv/bin/python -m pytest -q" },
       "group": { "kind": "test", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "🌍 3 · Simulateur GPS",
+      "detail": "Envoie des positions pour les camions en route (à lancer pendant que le serveur tourne)",
+      "type": "shell",
+      "windows": { "command": "cmd /c .venv\\Scripts\\python scripts\\gps_sim.py" },
+      "linux": { "command": ".venv/bin/python scripts/gps_sim.py" },
+      "osx": { "command": ".venv/bin/python scripts/gps_sim.py" },
+      "presentation": { "reveal": "always", "panel": "dedicated" },
       "problemMatcher": []
     }
   ]

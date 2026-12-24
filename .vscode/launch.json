@@ -2,32 +2,41 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "TMS · serveur (F5)",
+      "name": "▶ TMS (F5) : serveur",
       "type": "debugpy",
       "request": "launch",
       "module": "uvicorn",
       "args": ["backend.main:app", "--reload", "--host", "127.0.0.1", "--port", "8000"],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
-      "justMyCode": false
+      "justMyCode": false,
+      "windows": { "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
+      "linux": { "python": "${workspaceFolder}/.venv/bin/python" },
+      "osx": { "python": "${workspaceFolder}/.venv/bin/python" }
     },
     {
-      "name": "TMS · tests API",
+      "name": "🧪 TMS : tests API",
       "type": "debugpy",
       "request": "launch",
       "module": "pytest",
       "args": ["-q"],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
-      "justMyCode": false
+      "justMyCode": false,
+      "windows": { "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
+      "linux": { "python": "${workspaceFolder}/.venv/bin/python" },
+      "osx": { "python": "${workspaceFolder}/.venv/bin/python" }
     },
     {
-      "name": "TMS · simulateur GPS",
+      "name": "🌍 TMS : simulateur GPS",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/scripts/gps_sim.py",
       "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal"
+      "console": "integratedTerminal",
+      "windows": { "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
+      "linux": { "python": "${workspaceFolder}/.venv/bin/python" },
+      "osx": { "python": "${workspaceFolder}/.venv/bin/python" }
     }
   ]
 }
