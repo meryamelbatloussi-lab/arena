@@ -473,7 +473,8 @@ def put_settings(b: dict, u=Depends(need("admin"))):
 # ---------- frontend statique ----------
 # Monté en dernier : les routes /api et /ws passent avant.
 if FRONTEND.is_dir():
-    app.mount("/img", StaticFiles(directory=FRONTEND / "img"), name="img")
+    if (FRONTEND / "img").is_dir():          # photos optionnelles des véhicules
+        app.mount("/img", StaticFiles(directory=FRONTEND / "img"), name="img")
 
     @app.get("/", include_in_schema=False)
     def index():
