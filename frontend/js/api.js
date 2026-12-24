@@ -154,6 +154,8 @@ window.Tms = (function () {
     /* ---------- GPS temps réel (WebSocket) ---------- */
     connectWs() {
       if (!this.token || this.ws) return;
+      this.wsTries = (this.wsTries || 0) + 1;
+      if (this.wsTries > 5) return;                  // proxy qui refuse le WebSocket : on arrête d'insister
       const proto = location.protocol === "https:" ? "wss" : "ws";
       try {
         const ws = new WebSocket(`${proto}://${location.host}/ws/gps?token=${encodeURIComponent(this.token)}`);
