@@ -4,6 +4,9 @@ Application complète de gestion de flotte : **backend FastAPI + SQLite** et **f
 
 > **Bda hna (bda b sor3a) :** `./scripts/run.sh` → men ba3d 7el <http://127.0.0.1:8000> → dkhol b `youssef@atlas.ma` / `atlas2026`. Ga3 les fichiers (backend + frontend) m9addin f had dossier wahd.
 
+>
+> **⭐ Version en UN SEUL fichier :** `python tms-single.py` → tout l'applicatif (API + base + frontend) dans un fichier, sans rien installer. Détails au §10.
+
 ---
 
 ## 1. Démarrage rapide
@@ -82,7 +85,9 @@ Pour tester l'API sans quitter l'éditeur : ouvrir `tests/api.http`, cliquer sur
 ├── backend/
 │   ├── main.py              # API FastAPI + SQLite + service du frontend
 │   ├── seed_demo.py         # une semaine de données de démonstration
-│   └── tests/test_api.py    # tests pytest de l'API (base temporaire)
+│   └── tests/
+│       ├── test_api.py      # tests pytest de l'API (base temporaire)
+│       └── test_single_file.py  # démarre tms-single.py et teste l'API + les pages
 ├── frontend/
 │   ├── index.html           # structure + styles
 │   └── js/
@@ -93,6 +98,8 @@ Pour tester l'API sans quitter l'éditeur : ouvrir `tests/api.http`, cliquer sur
 │       ├── ui-vehicles.js   # ajout de véhicule + page itinéraire (OSRM)
 │       └── ui-reports.js    # alertes et rapports
 ├── scripts/
+│   ├── build_single.py      # fabrique tms-single.py (frontend encodé dans le fichier)
+│   ├── single_template.py   # squelette du serveur mono-fichier (stdlib seulement)
 │   ├── run.sh               # démarrage en une commande (macOS / Linux)
 │   ├── check.sh             # tests + syntaxe JS + compilation Python
 │   ├── db_tool.py           # sauvegarde / restauration / export CSV / reset
@@ -101,6 +108,7 @@ Pour tester l'API sans quitter l'éditeur : ouvrir `tests/api.http`, cliquer sur
 ├── tests/
 │   ├── ui-smoke.js          # test navigateur du frontend (jsdom)
 │   └── api.http             # requêtes prêtes pour l'extension REST Client
+├── tms-single.py            # ⭐ toute l'application en 1 fichier (généré, à livrer)
 ├── run.bat                  # démarrage Windows (double-clic)
 ├── run.command              # démarrage macOS (double-clic)
 ├── requirements.txt
@@ -156,9 +164,15 @@ Règles métier vérifiées par le serveur : immatriculation unique, un seul cha
 ## 6. Tests
 
 ```bash
-.venv/bin/python -m pytest -q                 # API : 1 test, ~30 vérifications
+.venv/bin/python -m pytest -q                 # 2 tests : API FastAPI + fichier unique
+.venv/bin/python scripts/build_single.py      # régénère tms-single.py (si le frontend a changé)
 node --check frontend/js/*.js                 # syntaxe des fichiers JS
 ```
+
+`pytest` lance `backend/tests/test_api.py` (API FastAPI, base temporaire) puis
+`backend/tests/test_single_file.py` qui **démarre réellement `tms-single.py`** sur un
+port libre et vérifie les pages, la connexion, l'affectation, la facturation,
+les alertes et le GPS.
 
 Test navigateur du frontend (optionnel, nécessite le serveur lancé) :
 
@@ -218,3 +232,42 @@ Mêmes commandes depuis VS Code : **Terminal → Exécuter la tâche…** →
 - Les graphiques (Chart.js), la carte (Leaflet) et les photos d'illustration viennent de CDN : sans internet, l'application fonctionne mais la carte et les graphiques sont désactivés (message affiché).
 - La base SQLite suffit pour une démonstration ; pour de la production, passer à PostgreSQL et servir le frontend derrière HTTPS.
 - Démonstration GPS : lancer `python scripts/gps_sim.py` dans un second terminal, puis ouvrir la page **GPS** — les camions avancent en direct.
+
+## 10. Version en un seul fichier : `tms-single.py`
+
+Tout l'applicatif (API, base SQLite, sécurité, HTML/CSS/JS) tient dans **un seul
+fichier Python**. Aucun paquet à installer, aucun dossier à côté : Python 3.10+
+suffit.
+
+```bash
+python tms-single.py                       # ouvre http://127.0.0.1:8000
+python tms-single.py --port 9000 --no-browser
+python tms-single.py --db "D:/mes données/tms.db"
+```
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `--port` | `8000` | port d'écoute (variable `PORT`) |
+| `--host` | `127.0.0.1` | interface réseau (`0.0.0.0` pour le réseau local) |
+| `--db` | `tms.db` à côté du fichier | base SQLite (variable `TMS_DB`) |
+| `--no-browser` | ouvre le navigateur | ne pas ouvrir de navigateur |
+
+- Compte : `youssef@atlas.ma` / `atlas2026` (changez-le avec `ADMIN_PASSWORD`).
+- Au premier lancement la base est créée et remplie avec une semaine de démonstration.
+- Le secret de signature est écrit dans `.tms_secret` à côté du fichier.
+- Différence avec la version complète : pas de WebSocket (`/ws/gps` → 404), le
+  frontend bascule tout seul en **rafraîchissement toutes les 4 s** ; pas de page
+  Swagger (`/docs`) ; pas de `db_tool.py` — pour sauvegarder, copiez simplement le
+  fichier `.db`.
+
+### Le reconstruire après une modification
+
+Le fichier est **généré** : on modifie `backend/main.py` ou `frontend/`, puis
+
+```bash
+.venv/bin/python scripts/build_single.py        # Windows : .venv\Scripts\python scripts\build_single.py
+pytest backend/tests/test_single_file.py -q     # vérifie que le fichier fonctionne
+```
+
+`build_single.py` encode le frontend (base64) et l'injecte dans
+`scripts/single_template.py`, puis écrit `tms-single.py` (≈ 205 Ko).

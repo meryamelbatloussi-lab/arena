@@ -160,6 +160,7 @@ window.Tms = (function () {
       try {
         const ws = new WebSocket(`${proto}://${location.host}/ws/gps?token=${encodeURIComponent(this.token)}`);
         this.ws = ws;
+        ws.onopen = () => { this.wsOk = true; };
         ws.onmessage = ev => {
           try {
             const m = JSON.parse(ev.data);
@@ -170,13 +171,26 @@ window.Tms = (function () {
         };
         ws.onclose = () => {
           this.ws = null;
-          if (this.token) setTimeout(() => this.connectWs(), 5000);
+          if (!this.wsOk) this.startPolling();      // WebSocket refusé (proxy, mode mono-fichier)
+          if (this.token && this.wsTries < 5) setTimeout(() => this.connectWs(), 5000);
         };
         const beat = setInterval(() => {
           if (ws.readyState === 1) ws.send("ping");
           else clearInterval(beat);
         }, 25000);
-      } catch (e) { this.ws = null; }
+      } catch (e) { this.ws = null; this.startPolling(); }
+    },
+
+    // Repli sans WebSocket : on relit la dernière position toutes les 4 s.
+    startPolling() {
+      if (this.pollTimer) return;
+      this.pollTimer = setInterval(async () => {
+        const list = await this.req("/gps/latest").catch(() => null);
+        if (!list || !list.length) return;
+        list.forEach(p => { this.pos[p.truck_id] = { p: [p.lat, p.lng], speed: p.speed || 0, ts: p.ts }; });
+        if (typeof renderGps === "function") renderGps();
+        if (typeof renderMap === "function" && typeof map !== "undefined" && map) renderMap();
+      }, 4000);
     },
 
     /* ---------- écritures ---------- */

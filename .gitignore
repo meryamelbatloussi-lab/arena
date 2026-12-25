@@ -1,8 +1,9 @@
-# base de données et secret local
+# base de données et secret local (version mono-fichier incluse)
 data/
 *.db
 .secret_key
 backups/
+.tms_secret
 # exports CSV
 exports/
 

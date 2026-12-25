@@ -144,6 +144,46 @@
         "clear": true
       },
       "problemMatcher": []
+    },
+    {
+      "label": "🚀 8 · Lancer la version 1 fichier",
+      "detail": "tms-single.py : tout l'applicatif dans un seul fichier (Python seul, aucune installation)",
+      "type": "shell",
+      "windows": {
+        "command": "cmd /c python tms-single.py"
+      },
+      "linux": {
+        "command": "python3 tms-single.py"
+      },
+      "osx": {
+        "command": "python3 tms-single.py"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "🧱 9 · Reconstruire le fichier unique",
+      "detail": "Réinjecte le frontend dans tms-single.py après une modification (à relancer avant de livrer)",
+      "type": "shell",
+      "windows": {
+        "command": "cmd /c .venv\\Scripts\\python scripts\\build_single.py"
+      },
+      "linux": {
+        "command": ".venv/bin/python scripts/build_single.py"
+      },
+      "osx": {
+        "command": ".venv/bin/python scripts/build_single.py"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
     }
   ]
 }

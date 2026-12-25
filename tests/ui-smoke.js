@@ -67,15 +67,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const daySel = win.document.getElementById("day-" + o.id);
   say("sélecteurs présents    :", !!sel, !!daySel);
   if (sel) {
-    sel.value = "1";
+    // on essaie les camions / jours jusqu'à trouver un créneau libre (sinon 409)
     const options = [...daySel.options];
     const TODAY = st().today;
-    daySel.value = (options.find(x => +x.value >= TODAY) || options[0]).value;
-    const tripsBefore = st().trips;
-    await win.assign(o.id);
-    await sleep(500);
+    const coche = options.find(x => +x.value >= TODAY) || options[0];
+    let ok = false, used = "aucun créneau libre";
+    for (const tid of ["1", "2", "3", "4"]) {
+      for (const opt of (options.includes(coche) ? [coche, ...options] : options)) {
+        sel.value = tid;
+        daySel.value = opt.value;
+        const before = st().trips;
+        await win.assign(o.id);
+        await sleep(300);
+        if (st().trips === before + 1) { ok = true; used = "camion " + tid + " / jour " + opt.value; break; }
+      }
+      if (ok) break;
+    }
     D = st();
-    say("affectation OK         :", D.trips === tripsBefore + 1, "| reste", D.orders, "commande(s)");
+    say("affectation OK         :", ok, "|", used, "| reste", D.orders, "commande(s)");
   }
 
   // --- changement de statut du trajet créé ---
