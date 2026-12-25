@@ -5,31 +5,144 @@
       "label": "▶ 1 · Démarrer l'application",
       "detail": "Crée l'environnement, installe, remplit la démo et lance le serveur sur http://127.0.0.1:8000",
       "type": "shell",
-      "windows": { "command": "cmd /c run.bat" },
-      "linux": { "command": "./scripts/run.sh" },
-      "osx": { "command": "./scripts/run.sh" },
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "focus": true },
+      "windows": {
+        "command": "cmd /c run.bat"
+      },
+      "linux": {
+        "command": "./scripts/run.sh"
+      },
+      "osx": {
+        "command": "./scripts/run.sh"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      },
       "problemMatcher": []
     },
     {
       "label": "🧪 2 · Tests API",
       "detail": "pytest sur une base temporaire (la vraie base n'est pas touchée)",
       "type": "shell",
-      "windows": { "command": "cmd /c .venv\\Scripts\\python -m pytest -q" },
-      "linux": { "command": ".venv/bin/python -m pytest -q" },
-      "osx": { "command": ".venv/bin/python -m pytest -q" },
-      "group": { "kind": "test", "isDefault": true },
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "windows": {
+        "command": "cmd /c .venv\\Scripts\\python -m pytest -q"
+      },
+      "linux": {
+        "command": ".venv/bin/python -m pytest -q"
+      },
+      "osx": {
+        "command": ".venv/bin/python -m pytest -q"
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
       "problemMatcher": []
     },
     {
       "label": "🌍 3 · Simulateur GPS",
       "detail": "Envoie des positions pour les camions en route (à lancer pendant que le serveur tourne)",
       "type": "shell",
-      "windows": { "command": "cmd /c .venv\\Scripts\\python scripts\\gps_sim.py" },
-      "linux": { "command": ".venv/bin/python scripts/gps_sim.py" },
-      "osx": { "command": ".venv/bin/python scripts/gps_sim.py" },
-      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "windows": {
+        "command": "cmd /c .venv\\Scripts\\python scripts\\gps_sim.py"
+      },
+      "linux": {
+        "command": ".venv/bin/python scripts/gps_sim.py"
+      },
+      "osx": {
+        "command": ".venv/bin/python scripts/gps_sim.py"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "💾 4 · Sauvegarder la base",
+      "detail": "Copie data/tms.db dans backups/ (20 dernières conservées)",
+      "type": "shell",
+      "windows": {
+        "command": "cmd /c .venv\\Scripts\\python scripts\\db_tool.py backup"
+      },
+      "linux": {
+        "command": ".venv/bin/python scripts/db_tool.py backup"
+      },
+      "osx": {
+        "command": ".venv/bin/python scripts/db_tool.py backup"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "📊 5 · Exporter en Excel",
+      "detail": "Écrit chaque table en CSV dans exports/",
+      "type": "shell",
+      "windows": {
+        "command": "cmd /c .venv\\Scripts\\python scripts\\db_tool.py export"
+      },
+      "linux": {
+        "command": ".venv/bin/python scripts/db_tool.py export"
+      },
+      "osx": {
+        "command": ".venv/bin/python scripts/db_tool.py export"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "📈 6 · Statistiques de la base",
+      "detail": "Nombre de lignes par table",
+      "type": "shell",
+      "windows": {
+        "command": "cmd /c .venv\\Scripts\\python scripts\\db_tool.py stats"
+      },
+      "linux": {
+        "command": ".venv/bin/python scripts/db_tool.py stats"
+      },
+      "osx": {
+        "command": ".venv/bin/python scripts/db_tool.py stats"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "🔄 7 · Réinitialiser les données",
+      "detail": "Efface et remet la semaine de démonstration (demande confirmation)",
+      "type": "shell",
+      "windows": {
+        "command": "cmd /c .venv\\Scripts\\python scripts\\db_tool.py reset"
+      },
+      "linux": {
+        "command": ".venv/bin/python scripts/db_tool.py reset"
+      },
+      "osx": {
+        "command": ".venv/bin/python scripts/db_tool.py reset"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
       "problemMatcher": []
     }
   ]

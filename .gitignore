@@ -2,6 +2,9 @@
 data/
 *.db
 .secret_key
+backups/
+# exports CSV
+exports/
 
 # python
 .venv/

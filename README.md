@@ -95,6 +95,7 @@ Pour tester l'API sans quitter l'éditeur : ouvrir `tests/api.http`, cliquer sur
 ├── scripts/
 │   ├── run.sh               # démarrage en une commande (macOS / Linux)
 │   ├── check.sh             # tests + syntaxe JS + compilation Python
+│   ├── db_tool.py           # sauvegarde / restauration / export CSV / reset
 │   └── gps_sim.py           # simulateur GPS (positions + WebSocket)
 ├── .vscode/                 # F5, tâches, pytest, extensions recommandées
 ├── tests/
@@ -103,7 +104,9 @@ Pour tester l'API sans quitter l'éditeur : ouvrir `tests/api.http`, cliquer sur
 ├── run.bat                  # démarrage Windows (double-clic)
 ├── run.command              # démarrage macOS (double-clic)
 ├── requirements.txt
-└── data/tms.db              # base SQLite créée au premier lancement (ignorée par git)
+├── data/tms.db              # base SQLite créée au premier lancement (ignorée par git)
+├── backups/                 # sauvegardes créées par db_tool.py backup (ignoré par git)
+└── exports/                 # CSV créés par db_tool.py export (ignoré par git)
 ```
 
 ### Comment le frontend parle au backend
@@ -163,7 +166,43 @@ Test navigateur du frontend (optionnel, nécessite le serveur lancé) :
 cd tests && npm install && node ui-smoke.js   # simule connexion, commande, affectation, facture…
 ```
 
-## 7. Configuration
+## 7. Base de données : sauvegardes et exports
+
+Tout ce qui se fait dans l'application (commandes, affectations, factures, camions,
+incidents, positions GPS, paramètres) est écrit **immédiatement** dans un seul fichier :
+
+```
+data/tms.db          ← la base SQLite complète
+```
+
+Il n'y a pas de bouton « Enregistrer » : une sauvegarde = une copie de ce fichier.
+L'outil `scripts/db_tool.py` s'en occupe (il fonctionne même serveur allumé) :
+
+```bash
+python scripts/db_tool.py stats             # combien de lignes par table
+python scripts/db_tool.py backup            # copie dans backups/tms-AAAA-MM-JJ_HHMMSS.db
+python scripts/db_tool.py list              # lister les sauvegardes
+python scripts/db_tool.py restore tms-2026  # remettre une sauvegarde (l'état actuel est gardé)
+python scripts/db_tool.py export            # toutes les tables en CSV dans exports/ (Excel)
+python scripts/db_tool.py reset             # effacer et remettre la semaine de démo
+```
+
+Mêmes commandes depuis VS Code : **Terminal → Exécuter la tâche…** →
+« 💾 4 · Sauvegarder la base », « 📊 5 · Exporter en Excel », « 📈 6 · Statistiques »,
+« 🔄 7 · Réinitialiser les données ».
+
+**Conseils**
+
+- Sauvegarder avant toute manipulation risquée : `backup` (les 20 dernières sont gardées,
+  les plus anciennes sont supprimées automatiquement).
+- Pour lire la base visuellement : installer **DB Browser for SQLite**
+  (<https://sqlitebrowser.org>), ouvrir `data/tms.db`, onglet *Parcourir les données*.
+- Les CSV sont en UTF-8 + point-virgule : Excel les ouvre correctement (accents compris).
+- Ne pas ouvrir le même `data/tms.db` depuis deux dossiers à la fois, et éviter de mettre
+  le dossier du projet dans un espace synchronisé (Google Drive, OneDrive) : les
+  sauvegardes automatiques et SQLite n'aiment pas les fichiers synchronisés pendant l'écriture.
+
+## 8. Configuration
 
 | Variable | Défaut | Rôle |
 |---|---|---|
@@ -173,7 +212,7 @@ cd tests && npm install && node ui-smoke.js   # simule connexion, commande, affe
 | `CORS` | `*` | origines autorisées (séparées par des virgules) |
 | `PORT` | `8000` | port utilisé par `scripts/run.sh` |
 
-## 8. Notes et limites
+## 9. Notes et limites
 
 - Les **photos** (chauffeurs, véhicules) restent dans le `localStorage` du navigateur : elles ne sont pas envoyées au serveur.
 - Les graphiques (Chart.js), la carte (Leaflet) et les photos d'illustration viennent de CDN : sans internet, l'application fonctionne mais la carte et les graphiques sont désactivés (message affiché).
