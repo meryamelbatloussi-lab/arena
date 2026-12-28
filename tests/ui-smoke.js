@@ -198,12 +198,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const villes = win.document.querySelectorAll("#r-city-list option").length;
     win.document.querySelector("#r-from").value = "  agadir ";     // saisie libre, casse et espaces
     win.document.querySelector("#r-to").value = "CASABLANCA";
+    win.document.querySelector("#r-type").value = "citerne";        // durée selon le type de flotte
     win.document.querySelector("#r-form").dispatchEvent(new win.Event("submit"));
     await sleep(900);
     const res = (win.document.querySelector("#r-res") || {}).textContent || "";
     const svg = !!win.document.querySelector("#r-map svg");
     say("itinéraire            :", /km/.test(res), "| bouton position :", here, "| tracé affiché :", svg);
     say("villes itinéraire      :", villes, "| saisie libre reconnue :", /Casablanca/.test(res));
+    const typesRow = win.document.querySelectorAll("#r-res tbody tr").length;
+    say("durée par type         :", /Citerne/.test(res) && /56 km\/h/.test(res), "| types comparés :", typesRow);
   }
 
   // --- rapports ---

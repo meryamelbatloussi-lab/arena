@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.5)
+# TMS — Documentation des modifications (version 2.1.6)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -84,6 +84,32 @@ Remarque : la géolocalisation demande une autorisation du navigateur et n'est d
 | **Tolérant à la frappe** | `agadir`, `AGADIR`, `  Agadir ` ou `Béni Mellal` / `Beni Mellal` sont reconnus (majuscules, espaces et accents ignorés). |
 | **Aide sous le formulaire** | Dès que les deux villes sont reconnues : « Distance estimée : X km — trajet A → B », sinon un message invite à choisir dans la liste. |
 | **Doublon corrigé** | La liste ne contient plus deux fois Beni Mellal : **129 villes** exactement, la même liste que la page Commandes. |
+
+---
+
+## 0 septies. Version 2.1.6 — Itinéraire : temps et kilomètres selon le type de flotte
+
+| Ce qui change | Détail |
+|---|---|
+| **Nouveau champ « Type de flotte »** | Dans la page Itinéraire, on choisit le camion (les 8 types) : `Citerne · 30 t — 56 km/h`. |
+| **Durée calculée pour ce camion** | La distance vient du service de routes, la **durée = distance ÷ vitesse moyenne en charge** du type choisi (et non plus la durée d'une voiture). |
+| **Tableau comparatif** | Sous le résultat, les **8 types** sont listés avec tonnage, vitesse moyenne et durée estimée pour ce trajet ; le type choisi est surligné. |
+| **Commande créée** | Le chargement de la commande reprend le type (`Citerne · 30 t`) et sa durée devient la durée du trajet. |
+
+Vitesses moyennes retenues (camion chargé, routes marocaines) :
+
+| Type | Tonnage | Vitesse moyenne |
+|---|---|---|
+| Fourgon | 3,5 t | 80 km/h |
+| Porteur | 12 t | 70 km/h |
+| Semi-remorque | 24 t | 62 km/h |
+| Frigorifique | 24 t | 62 km/h |
+| Plateau | 20 t | 60 km/h |
+| Citerne | 30 t | 56 km/h |
+| Benne | 26 t | 52 km/h |
+| Porte-engin | 35 t | 48 km/h |
+
+Ces vitesses sont dans `frontend/js/app.js` (`TYPES_FLOTTE`, champ `vit`) et se modifient en une ligne.
 
 ---
 

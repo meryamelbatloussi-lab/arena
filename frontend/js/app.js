@@ -584,14 +584,14 @@ function drawing(kind){
 }
 // catalogue des types de la flotte : photo réelle + tonnage
 const TYPES_FLOTTE=[
- {id:"fourgon",name:"Fourgon",tonnage:3.5,volume:20,img:"img/type-fourgon.jpg",desc:"Livraisons urbaines, colis et palettes (hayon)"},
- {id:"porteur",name:"Porteur",tonnage:12,volume:42,img:"img/type-porteur.jpg",desc:"Caisse fermée 2 essieux, tournées régionales"},
- {id:"semi",name:"Semi-remorque",tonnage:24,volume:90,img:"img/type-semi.jpg",desc:"Tautliner bâché, longue distance"},
- {id:"frigo",name:"Frigorifique",tonnage:24,volume:80,img:"img/type-frigo.jpg",desc:"Caisse isotherme, produits frais et congelés"},
- {id:"plateau",name:"Plateau",tonnage:20,volume:0,img:"img/type-plateau.jpg",desc:"Chargement à plat, engins et matériaux longs"},
- {id:"citerne",name:"Citerne",tonnage:30,volume:32,img:"img/type-citerne.jpg",desc:"Liquides et carburants, citerne inox"},
- {id:"benne",name:"Benne",tonnage:26,volume:18,img:"img/type-benne.jpg",desc:"Vrac, chantier, sable et gravats"},
- {id:"porte-engin",name:"Porte-engin",tonnage:35,volume:0,img:"img/type-porte-engin.jpg",desc:"Semi surbaissée pour engins de chantier"}];
+ {id:"fourgon",name:"Fourgon",tonnage:3.5,volume:20,vit:80,img:"img/type-fourgon.jpg",desc:"Livraisons urbaines, colis et palettes (hayon)"},
+ {id:"porteur",name:"Porteur",tonnage:12,volume:42,vit:70,img:"img/type-porteur.jpg",desc:"Caisse fermée 2 essieux, tournées régionales"},
+ {id:"semi",name:"Semi-remorque",tonnage:24,volume:90,vit:62,img:"img/type-semi.jpg",desc:"Tautliner bâché, longue distance"},
+ {id:"frigo",name:"Frigorifique",tonnage:24,volume:80,vit:62,img:"img/type-frigo.jpg",desc:"Caisse isotherme, produits frais et congelés"},
+ {id:"plateau",name:"Plateau",tonnage:20,volume:0,vit:60,img:"img/type-plateau.jpg",desc:"Chargement à plat, engins et matériaux longs"},
+ {id:"citerne",name:"Citerne",tonnage:30,volume:32,vit:56,img:"img/type-citerne.jpg",desc:"Liquides et carburants, citerne inox"},
+ {id:"benne",name:"Benne",tonnage:26,volume:18,vit:52,img:"img/type-benne.jpg",desc:"Vrac, chantier, sable et gravats"},
+ {id:"porte-engin",name:"Porte-engin",tonnage:35,volume:0,vit:48,img:"img/type-porte-engin.jpg",desc:"Semi surbaissée pour engins de chantier"}];
 const TYPE_ALIAS={semi:"semi",porteur:"porteur",frigo:"frigo",fourgon:"fourgon",plateau:"plateau",citerne:"citerne",benne:"benne",porte:"porte-engin"};
 function fleetTypeOf(type){
   const w=String(type||"").trim().split(" ")[0].toLowerCase();

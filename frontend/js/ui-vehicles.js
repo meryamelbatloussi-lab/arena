@@ -201,6 +201,7 @@ document.querySelector("main").insertAdjacentHTML("beforeend",`<div class="page"
 <div class="box"><form class="form" id="r-form">
 <label>Départ<input id="r-from" list="r-city-list" autocomplete="off" placeholder="Agadir"></label>
 <label>Arrivée<input id="r-to" list="r-city-list" autocomplete="off" placeholder="Casablanca"></label>
+<label>Type de flotte<select id="r-type"></select></label>
 <button class="btn" type="submit">Trouver la route</button>
 <button class="btn ghost" id="r-here" type="button" title="Utiliser la position de l'appareil">📍 Partir de ma position</button>
 </form>
@@ -214,6 +215,9 @@ document.querySelector("main").insertAdjacentHTML("beforeend",`<div class="page"
 const CITY_OK = Object.keys(CITIES).sort((a,b)=>a.localeCompare(b,"fr"));
 $("r-city-list").innerHTML = CITY_OK.map(c=>`<option value="${esc(c)}"></option>`).join("");
 $("r-from").value = "Agadir"; $("r-to").value = "Casablanca";
+const typeOpts = () => TYPES_FLOTTE.map(t=>`<option value="${t.id}">${t.name} · ${String(t.tonnage).replace(".",",")} t — ${t.vit} km/h</option>`).join("");
+$("r-type").innerHTML = typeOpts();
+const catOf = () => TYPES_FLOTTE.find(t=>t.id === $("r-type").value) || TYPES_FLOTTE[1];
 const norm = v => String(v||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"'");
 const cityKey = name => { const n = norm(name); return CITY_OK.find(c=>norm(c)===n) || null; };
 const hint = () => {
@@ -297,7 +301,7 @@ function drawSchema(r){
     <circle cx="${X(b[1])}" cy="${Y(b[0])}" r="9" fill="#B42318" stroke="#fff" stroke-width="3"/>
     <text x="${X(a[1])}" y="${Y(a[0])-16}" text-anchor="middle" font-size="17" font-weight="600" fill="#0E3A4F">${esc(r.from)}</text>
     <text x="${X(b[1])}" y="${Y(b[0])+28}" text-anchor="middle" font-size="17" font-weight="600" fill="#0E3A4F">${esc(r.to)}</text>
-    <text x="${pad}" y="${pad-18}" font-size="14" fill="#5B6B7A">Tracé simplifié (fond de carte indisponible) · ${Math.round(r.d)} km · ${dur(r.h)}</text>
+    <text x="${pad}" y="${pad-18}" font-size="14" fill="#5B6B7A">Tracé simplifié (fond de carte indisponible) · ${Math.round(r.d)} km · ${dur(r.h)}${r.type?" · "+esc(r.type):""}</text>
   </svg>`;
 }
 function drawRoute(r){
@@ -343,28 +347,37 @@ $("r-form").onsubmit = async e => {
   openMap();
   const A = myPos ? [myPos.lat, myPos.lng] : llOf(a), B = llOf(b);
   const fromName = myPos ? "Ma position" : a;
-  let d, h, line, note;
+  const cat = catOf();
+  let d, h, line, note, carH = null;
   try {
     const p = c => c[1]+","+c[0];                   // OSRM attend lon,lat
     const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${p(A)};${p(B)}?alternatives=3&overview=full&geometries=geojson`)).json();
     const best = j.routes.sort((x,y)=>x.distance-y.distance)[0];
-    d = best.distance/1000; h = best.duration/3600;
+    d = best.distance/1000; carH = best.duration/3600;
     line = best.geometry.coordinates.map(c=>[c[1],c[0]]);
-    note = `La plus courte parmi ${j.routes.length} route(s) proposée(s). Durée pour une voiture : un camion mettra plus de temps.`;
+    note = `La plus courte parmi ${j.routes.length} route(s) proposée(s).`;
   } catch (err) {
-    d = (myPos ? km("Agadir",b) : km(a,b)) * 1.3; h = d/60;
+    d = (myPos ? km("Agadir",b) : km(a,b)) * 1.3;
     line = [A, B];
     note = "Service de routes injoignable : distance estimée, tracé direct entre les deux points.";
   }
-  lastRoute = {line, from:fromName, to:b, d, h};
+  h = d / cat.vit;                       // durée réelle du camion choisi (vitesse moyenne en charge)
+  lastRoute = {line, from:fromName, to:b, d, h, vit:cat.vit, type:cat.name};
+  const rows = TYPES_FLOTTE.map(t=>{
+    const hh = d / t.vit, on = t.id === cat.id;
+    return `<tr${on?' style="background:#EAF6FC;font-weight:600"':''}><td>${esc(t.name)}${on?" (choisi)":""}</td>
+      <td>${String(t.tonnage).replace(".",",")} t</td><td>${t.vit} km/h</td><td>${dur(hh)}</td></tr>`;}).join("");
   res.innerHTML = `<h2>${esc(fromName)} → ${esc(b)}</h2>
-    <p><b>${Math.round(d)} km</b>, environ <b>${dur(h)}</b></p>
-    <p class="sub" style="margin:6px 0 10px">${note}</p>
+    <p><b>${Math.round(d)} km</b>, environ <b>${dur(h)}</b> avec un <b>${esc(cat.name)}</b> (${String(cat.tonnage).replace(".",",")} t, ${cat.vit} km/h de moyenne en charge)</p>
+    <p class="sub" style="margin:6px 0 10px">${note}${carH?` En voiture : ${dur(carH)} — un camion chargé met plus de temps.`:""}</p>
+    <table style="margin-bottom:12px"><thead><tr><th>Type de flotte</th><th>Tonnage</th><th>Vitesse moyenne</th><th>Durée estimée</th></tr></thead>
+      <tbody>${rows}</tbody></table>
     <button class="btn" id="r-order" type="button">Créer une commande avec ce trajet</button>`;
   drawRoute(lastRoute);
   $("r-order").onclick = () => {
     orders.push({id:Date.now(), client:"Client à préciser", from:(myPos?"Ma position":a), to:b,
-                 load:"À préciser", dur:Math.max(1.5,Math.round(h*2)/2)});
+                 load:(cat.name+" · "+String(cat.tonnage).replace(".",",")+" t"),
+                 dur:Math.max(1.5,Math.round(h*2)/2)});
     renderAll(); toast("Commande créée, à affecter dans le Planning.");
   };
 };

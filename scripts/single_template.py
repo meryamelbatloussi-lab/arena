@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.5-single"
+VERSION = "2.1.6-single"
 HERE = Path(__file__).resolve().parent
 
 # --------------------------------------------------------------------------
