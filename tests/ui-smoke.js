@@ -163,6 +163,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("chauffeur supprimé     :", ev(`!drivers.some(d=>d.id===${newDrv.id})`));
   }
 
+  // --- cartes des véhicules : photo du type + boutons Modifier / Supprimer ---
+  win.go("flotte");
+  {
+    const vc = [...win.document.querySelectorAll("#f-cards .vcard")];
+    const btns = vc.length ? vc.every(c=>c.querySelector("[data-vedit]") && c.querySelector("[data-vdel]")) : false;
+    const pics = vc.length ? vc.every(c=>(c.querySelector("img")?.getAttribute("src")||"").includes("img/type-")) : false;
+    say("cartes véhicules       :", vc.length, "| boutons ✏️/🗑 :", btns, "| photos studio :", pics);
+    // modification puis suppression via l'API (comme le ferait le bouton)
+    const before = ev("trucks[0].plate");
+    await win.Tms.updateTruck(ev("trucks[0].id"), {plate: "TEST-EDIT-1", tonnage: 7.5});
+    await win.Tms.boot(); win.renderAll();
+    say("camion modifié         :", ev("trucks[0].plate"), "| tonnage :", ev("trucks[0].tonnage"));
+    await win.Tms.deleteTruck(ev("trucks[trucks.length-1].id"));
+    await win.Tms.boot(); win.renderAll();
+    say("camion supprimé        :", before !== ev("trucks[0].plate"), "| reste :", ev("trucks.length"));
+  }
+
   // --- catalogue des types de flotte (photos + tonnage) ---
   win.go("flotte");
   const cards = win.document.querySelectorAll("#f-types .tcard");

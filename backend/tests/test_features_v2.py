@@ -22,6 +22,17 @@ def test_nouveautes_api():
         img = c.get("/img/type-frigo.jpg")
         assert img.status_code == 200 and img.headers["content-type"].startswith("image/jpeg")
 
+        # --- camion : modification (plaque, type, tonnage) puis suppression ---
+        tr = c.post("/api/trucks", headers=H, json={"plate": "99999-Z-9", "type": "Porteur 12 t",
+                                                   "km": 1000, "service": d(30), "ins": d(300),
+                                                   "tonnage": 12}).json()
+        assert c.put(f"/api/trucks/{tr['id']}", headers=H,
+                     json={"plate": "88888-Z-8", "tonnage": 15.5}).json()["ok"] is True
+        got = next(x for x in c.get("/api/trucks", headers=H).json() if x["id"] == tr["id"])
+        assert got["plate"] == "88888-Z-8" and got["tonnage"] == 15.5
+        assert c.delete(f"/api/trucks/{tr['id']}", headers=H).status_code == 200
+        assert not any(x["id"] == tr["id"] for x in c.get("/api/trucks", headers=H).json())
+
         # --- chauffeur : modification ---
         drv = c.get("/api/drivers", headers=H).json()[0]
         assert c.put(f"/api/drivers/{drv['id']}", headers=H,

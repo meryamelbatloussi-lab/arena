@@ -61,7 +61,7 @@ ALL_ROLES = ("admin", "dispatcher", "chauffeur")
 
 # colonnes ajoutees apres la premiere version : on complete les bases existantes
 MIGRATIONS = [("orders", "deadline", "TEXT"), ("trips", "driver_id", "INTEGER"),
-              ("incidents", "driver_id", "INTEGER")]
+              ("incidents", "driver_id", "INTEGER"), ("trucks", "tonnage", "REAL")]
 
 
 def migrate():
@@ -135,7 +135,7 @@ ANY = need(*ALL_ROLES)
 # ---------- base de données ----------
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE, pw TEXT, role TEXT, name TEXT, driver_id INTEGER);
-CREATE TABLE IF NOT EXISTS trucks(id INTEGER PRIMARY KEY, plate TEXT UNIQUE NOT NULL, type TEXT, km INTEGER DEFAULT 0, service TEXT, ins TEXT, photo TEXT);
+CREATE TABLE IF NOT EXISTS trucks(id INTEGER PRIMARY KEY, plate TEXT UNIQUE NOT NULL, type TEXT, km INTEGER DEFAULT 0, service TEXT, ins TEXT, photo TEXT, tonnage REAL);
 CREATE TABLE IF NOT EXISTS drivers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, tel TEXT, permis TEXT, exp TEXT, note REAL DEFAULT 0, since INTEGER, truck_id INTEGER REFERENCES trucks(id), photo TEXT);
 CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, client TEXT NOT NULL, origin TEXT, dest TEXT, load TEXT, dur REAL DEFAULT 2, status TEXT DEFAULT 'a_affecter', deadline TEXT);
 CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, order_id INTEGER, truck_id INTEGER REFERENCES trucks(id), driver_id INTEGER, day TEXT, origin TEXT, dest TEXT, s REAL, e REAL, status TEXT DEFAULT 'planifie', client TEXT, load TEXT);
@@ -206,6 +206,19 @@ class TruckIn(BaseModel):
     km: int = 0
     service: str
     ins: str
+    driver_id: Optional[int] = None
+    tonnage: Optional[float] = None
+    photo: Optional[str] = None
+
+
+class TruckPatch(BaseModel):
+    plate: Optional[str] = None
+    type: Optional[str] = None
+    km: Optional[int] = None
+    service: Optional[str] = None
+    ins: Optional[str] = None
+    tonnage: Optional[float] = None
+    photo: Optional[str] = None
     driver_id: Optional[int] = None
 
 
@@ -301,12 +314,46 @@ def trucks(u=Depends(ANY)):
 def add_truck(b: TruckIn, u=Depends(STAFF)):
     if q("SELECT 1 FROM trucks WHERE plate=?", (b.plate,), one=True):
         raise HTTPException(409, "Cette immatriculation existe déjà")
-    tid = q("INSERT INTO trucks(plate,type,km,service,ins) VALUES(?,?,?,?,?)",
-            (b.plate, b.type, b.km, b.service, b.ins), commit=True)
+    tid = q("INSERT INTO trucks(plate,type,km,service,ins,tonnage,photo) VALUES(?,?,?,?,?,?,?)",
+            (b.plate, b.type, b.km, b.service, b.ins, b.tonnage, b.photo), commit=True)
     if b.driver_id:
         q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (tid,), commit=True)
         q("UPDATE drivers SET truck_id=? WHERE id=?", (tid, b.driver_id), commit=True)
     return {"id": tid}
+
+
+@app.put("/api/trucks/{tid}")
+def update_truck(tid: int, b: TruckPatch, u=Depends(STAFF)):
+    row = q("SELECT * FROM trucks WHERE id=?", (tid,), one=True)
+    if not row:
+        raise HTTPException(404, "Camion introuvable")
+    vals = {"plate": row["plate"], "type": row["type"], "km": row["km"] or 0,
+            "service": row["service"], "ins": row["ins"],
+            "tonnage": row["tonnage"], "photo": row["photo"]}
+    for k, v in b.model_dump(exclude_unset=True).items():
+        if k != "driver_id" and v is not None:
+            vals[k] = v
+    if vals["plate"] != row["plate"] and q("SELECT 1 FROM trucks WHERE plate=?", (vals["plate"],), one=True):
+        raise HTTPException(409, "Cette immatriculation existe déjà")
+    q("UPDATE trucks SET plate=?, type=?, km=?, service=?, ins=?, tonnage=?, photo=? WHERE id=?",
+      (vals["plate"], vals["type"], vals["km"], vals["service"], vals["ins"],
+       vals["tonnage"], vals["photo"], tid), commit=True)
+    if b.driver_id is not None:
+        q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (tid,), commit=True)
+        if b.driver_id:
+            q("UPDATE drivers SET truck_id=? WHERE id=?", (tid, b.driver_id), commit=True)
+    return {"ok": True, "id": tid}
+
+
+@app.delete("/api/trucks/{tid}")
+def delete_truck(tid: int, u=Depends(STAFF)):
+    if not q("SELECT 1 FROM trucks WHERE id=?", (tid,), one=True):
+        raise HTTPException(404, "Camion introuvable")
+    q("DELETE FROM trips WHERE truck_id=?", (tid,), commit=True)
+    q("DELETE FROM incidents WHERE truck_id=?", (tid,), commit=True)
+    q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (tid,), commit=True)
+    q("DELETE FROM trucks WHERE id=?", (tid,), commit=True)
+    return {"ok": True, "deleted": tid}
 
 
 @app.get("/api/drivers")

@@ -117,6 +117,7 @@ window.Tms = (function () {
       TR.forEach(t => trucks.push({
         id: t.id, plate: t.plate, type: t.type, km: t.km || 0,
         service: t.service, ins: t.ins,
+        tonnage: t.tonnage || null, photo: t.photo || null,
       }));
 
       // --- chauffeurs (l'UI utilise "truck", l'API "truck_id") ---
@@ -257,10 +258,14 @@ window.Tms = (function () {
       return this.req(`/drivers/${id}/report`);      // -> { driver, stats, incidents }
     },
 
-    async createTruck({ plate, type, km, service, ins, driverId }) {
+    async createTruck({ plate, type, km, service, ins, driverId, tonnage, photo }) {
       return this.req("/trucks", { method: "POST", body: {
-        plate, type, km, service, ins, driver_id: driverId || null } }); // -> { id }
+        plate, type, km, service, ins, tonnage: tonnage ?? null, photo: photo || null,
+        driver_id: driverId || null } }); // -> { id }
     },
+
+    async updateTruck(id, body) { return this.req("/trucks/" + id, { method: "PUT", body }); },
+    async deleteTruck(id) { return this.req("/trucks/" + id, { method: "DELETE" }); },
 
     async createIncident({ truckId, type, text, driverId }) {
       return this.req("/incidents", { method: "POST", body: {

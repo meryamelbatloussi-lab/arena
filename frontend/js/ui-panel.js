@@ -26,35 +26,11 @@ grip.onpointermove=e=>{
 };
 grip.ondblclick=()=>showSide(app.classList.contains("noside"));
 
-// ===== 2) Vraies photos des véhicules =====
-// Ordre : ta photo ajoutée, puis img/xxx.jpg, puis une photo de Wikimedia Commons (internet)
-const SEARCH={semi:"Scania semi-trailer truck",porteur:"Isuzu box truck",frigo:"refrigerated truck",fourgon:"Ford Transit cargo van"};
-const web={};
-const key=type=>{const k=type.split(" ")[0].toLowerCase();return SEARCH[k]?k:"porteur";};
-const saved=k=>{try{return localStorage.getItem("tms-veh-"+k);}catch(e){return null;}};
-
-window.vehicle=type=>{const k=key(type), src=saved(k)||`img/${k}.jpg`;
-  return `<div class="vimg"><img data-k="${k}" src="${src}" alt="${type}"></div>`;};
-
-async function fromWeb(k){
-  if(!web[k]) web[k]=fetch("https://commons.wikimedia.org/w/api.php?origin=*&action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=500&gsrsearch="+encodeURIComponent("filetype:bitmap "+SEARCH[k]))
-    .then(r=>r.json()).then(j=>Object.values(j.query.pages)[0].imageinfo[0]);
-  return web[k];
-}
-function decorate(){
-  document.querySelectorAll("#f-cards .vcard").forEach(card=>{
-    const img=card.querySelector("img"), k=img.dataset.k;
-    img.onerror=async()=>{img.onerror=null;
-      try{const i=await fromWeb(k);img.src=i.thumburl;
-        card.insertAdjacentHTML("beforeend",`<a class="vlink" href="${i.descriptionurl}" target="_blank">Source de la photo</a>`);}
-      catch(e){img.alt="Photo indisponible";}};
-    if(img.complete&&!img.naturalWidth)img.onerror();
-    card.insertAdjacentHTML("beforeend",'<label class="photo-btn">Changer la photo<input type="file" accept="image/*" hidden></label>');
-    card.querySelector("input").onchange=e=>readPhoto(e.target.files[0],u=>{
-      try{localStorage.setItem("tms-veh-"+k,u);renderFleet();}catch(err){toast("Photo trop lourde pour être enregistrée.");}});
-  });
-}
-const base=window.renderFleet;
-window.renderFleet=()=>{base();decorate();};
-renderFleet();
+// ===== 2) Photos des véhicules : photos studio du catalogue des types =====
+// (plus de photo prise sur internet : la carte du véhicule utilise la photo de son type,
+//  et le bouton « Modifier » de la carte permet de changer la photo.)
+window.vehicle = type => {
+  const t = fleetTypeOf(type);
+  return `<div class="vimg"><img src="${t.img}" alt="${esc(type)}" loading="lazy" onerror="this.remove()"></div>`;
+};
 })();

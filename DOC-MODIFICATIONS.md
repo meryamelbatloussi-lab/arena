@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.1)
+# TMS — Documentation des modifications (version 2.1.2)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -27,6 +27,27 @@ Trois correctifs, utiles surtout quand l'application est ouverte **à travers un
 | **Plus de vieux fichiers en cache** | `Cache-Control: no-store` sur les pages/scripts + `?v=2.1.1` sur les balises `<script>` : le navigateur ne peut plus rejouer un ancien `app.js`. |
 
 Le mot de passe est comparé sans tenir compte des espaces autour, et l'écran de connexion rappelle le compte par défaut.
+
+---
+
+## 0 ter. Version 2.1.2 — cartes véhicules claires + modification / suppression
+
+| Ce qui change | Détail |
+|---|---|
+| **Photos** | Plus de photos prises sur internet : chaque véhicule affiche la **photo studio de son type** (`img/type-*.jpg`), la même que dans « Types de véhicules ». |
+| **Mêmes informations que les types** | Photo · type · **tonnage** · **volume (m³)** · description · immatriculation · kilométrage. |
+| **✏️ Modifier** | Sur chaque carte (et dans le tableau) : immatriculation, type, **tonnage**, kilométrage, prochain entretien, assurance, chauffeur, **photo** (fichier ou photo studio). |
+| **🗑 Supprimer** | Avec confirmation ; les trajets et incidents du camion partent avec lui, ses chauffeurs sont détachés (ils ne sont pas supprimés). |
+| **Base** | Nouvelle colonne `trucks.tonnage` (migration automatique) ; `trucks.photo` déjà présente. |
+| **API** | `PUT /api/trucks/{id}`, `DELETE /api/trucks/{id}` ; `POST /api/trucks` accepte `tonnage` et `photo`. |
+
+Exemple :
+
+```bash
+curl -X PUT http://127.0.0.1:8000/api/trucks/1 -H "Content-Type: application/json" \
+     -d '{"tonnage": 26, "photo": "img/type-semi.jpg"}'
+curl -X DELETE http://127.0.0.1:8000/api/trucks/5
+```
 
 ---
 

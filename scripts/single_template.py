@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.1-single"
+VERSION = "2.1.2-single"
 HERE = Path(__file__).resolve().parent
 
 # --------------------------------------------------------------------------
@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
 
 # colonnes ajoutees apres la premiere version : on complete les bases existantes
 MIGRATIONS = [("orders", "deadline", "TEXT"), ("trips", "driver_id", "INTEGER"),
-              ("incidents", "driver_id", "INTEGER")]
+              ("incidents", "driver_id", "INTEGER"), ("trucks", "tonnage", "REAL")]
 
 
 def migrate(c):
@@ -385,14 +385,57 @@ def add_truck(m, data, user):
     plate = text(data, "plate", 3)
     if q("SELECT 1 FROM trucks WHERE plate=?", (plate,), one=True):
         raise ApiError(409, "Cette immatriculation existe déjà")
-    tid = q("INSERT INTO trucks(plate,type,km,service,ins) VALUES(?,?,?,?,?)",
+    tid = q("INSERT INTO trucks(plate,type,km,service,ins,tonnage,photo) VALUES(?,?,?,?,?,?,?)",
             (plate, text(data, "type"), integer(data, "km", 0, 0),
-             iso_date(data, "service"), iso_date(data, "ins")), commit=True)
+             iso_date(data, "service"), iso_date(data, "ins"),
+             number(data, "tonnage"), text(data, "photo", 0) or None), commit=True)
     driver_id = integer(data, "driver_id", 0)
     if driver_id:
         q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (tid,), commit=True)
         q("UPDATE drivers SET truck_id=? WHERE id=?", (tid, driver_id), commit=True)
     return 201, {"id": tid}
+
+
+@route("PUT", r"/api/trucks/(\d+)")
+def update_truck(m, data, user):
+    """Modifie un camion : immatriculation, type, tonnage, km, entretien, assurance, photo."""
+    need(user, *STAFF_ROLES)
+    tid = int(m.group(1))
+    row = q("SELECT * FROM trucks WHERE id=?", (tid,), one=True)
+    if not row:
+        raise ApiError(404, "Camion introuvable")
+    plate = text(data, "plate", 0) or row["plate"]
+    if plate != row["plate"] and q("SELECT 1 FROM trucks WHERE plate=?", (plate,), one=True):
+        raise ApiError(409, "Cette immatriculation existe déjà")
+    q("""UPDATE trucks SET plate=?, type=?, km=?, service=?, ins=?, tonnage=?, photo=? WHERE id=?""",
+      (plate,
+       text(data, "type", 0) or row["type"],
+       integer(data, "km", row["km"] or 0, 0),
+       text(data, "service", 0) or row["service"],
+       text(data, "ins", 0) or row["ins"],
+       number(data, "tonnage", row["tonnage"]),
+       text(data, "photo", 0) or row["photo"],
+       tid), commit=True)
+    if "driver_id" in data:
+        did = integer(data, "driver_id", 0)
+        q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (tid,), commit=True)
+        if did:
+            q("UPDATE drivers SET truck_id=? WHERE id=?", (tid, did), commit=True)
+    return {"ok": True, "id": tid}
+
+
+@route("DELETE", r"/api/trucks/(\d+)")
+def delete_truck(m, data, user):
+    """Supprime un camion ; ses trajets et incidents partent avec lui, ses chauffeurs sont détachés."""
+    need(user, *STAFF_ROLES)
+    tid = int(m.group(1))
+    if not q("SELECT 1 FROM trucks WHERE id=?", (tid,), one=True):
+        raise ApiError(404, "Camion introuvable")
+    q("DELETE FROM trips WHERE truck_id=?", (tid,), commit=True)
+    q("DELETE FROM incidents WHERE truck_id=?", (tid,), commit=True)
+    q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (tid,), commit=True)
+    q("DELETE FROM trucks WHERE id=?", (tid,), commit=True)
+    return {"ok": True, "deleted": tid}
 
 
 @route("GET", r"/api/drivers")
