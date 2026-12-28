@@ -31,7 +31,7 @@ def test_api_complete():
         assert c.get("/api/me", headers=H).json()["role"] == "admin"
 
         # --- flotte ---
-        assert len(c.get("/api/trucks", headers=H).json()) == 4
+        assert len(c.get("/api/trucks", headers=H).json()) == 8   # un camion par type de flotte
         assert c.post("/api/trucks", headers=H,
                       json={"plate": "12345-A-1", "type": "Semi", "service": d(5), "ins": d(5)}).status_code == 409
         assert c.post("/api/trucks", headers=H,

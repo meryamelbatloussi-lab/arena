@@ -166,11 +166,15 @@ def init_db():
             pw = os.getenv("ADMIN_PASSWORD", "atlas2026")
             c.execute("INSERT INTO users(email,pw,role,name) VALUES(?,?,?,?)",
                       ("youssef@atlas.ma", hash_pw(pw), "admin", "Youssef"))
-            for t in [("12345-A-1", "Semi 24 t", 182400, d(12), d(210)),
-                      ("67890-B-6", "Porteur 12 t", 96350, d(48), d(120)),
-                      ("24680-A-9", "Frigo 8 t", 141800, d(-3), d(300)),
-                      ("13579-D-1", "Fourgon 3 t", 58200, d(75), d(25))]:
-                c.execute("INSERT INTO trucks(plate,type,km,service,ins) VALUES(?,?,?,?,?)", t)
+            for t in [("12345-A-1", "Semi 24 t", 182400, d(12), d(210), 24),
+                      ("67890-B-6", "Porteur 12 t", 96350, d(48), d(120), 12),
+                      ("24680-A-9", "Frigo 8 t", 141800, d(-3), d(300), 24),
+                      ("13579-D-1", "Fourgon 3 t", 58200, d(75), d(25), 3.5),
+                      ("20987-C-3", "Plateau 20 t", 121500, d(30), d(180), 20),
+                      ("31245-K-7", "Citerne 30 t", 98700, d(20), d(240), 30),
+                      ("45781-H-2", "Benne 26 t", 76400, d(55), d(90), 26),
+                      ("58420-T-5", "Porte-engin 35 t", 63900, d(90), d(150), 35)]:
+                c.execute("INSERT INTO trucks(plate,type,km,service,ins,tonnage) VALUES(?,?,?,?,?,?)", t)
             for i, x in enumerate([("Hassan Benali", "06 61 22 40 18", "EC", d(420), 4.8, 2016),
                                    ("Karim El Idrissi", "06 62 77 19 03", "C", d(95), 4.6, 2019),
                                    ("Mohamed Amrani", "06 70 15 88 42", "C", d(610), 4.9, 2014),

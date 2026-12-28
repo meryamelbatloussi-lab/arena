@@ -180,11 +180,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("camion supprimé        :", before !== ev("trucks[0].plate"), "| reste :", ev("trucks.length"));
   }
 
-  // --- catalogue des types de flotte (photos + tonnage) ---
+  // --- la flotte contient tous les types (photo + tonnage + m³ + description) ---
   win.go("flotte");
-  const cards = win.document.querySelectorAll("#f-types .tcard");
-  say("types de flotte        :", cards.length, "| ex. tonnage :",
-      cards.length ? cards[0].textContent.match(/[\d,.]+ t/)?.[0] + " / " + cards[0].querySelector("img")?.getAttribute("src") : "—");
+  {
+    const vc = [...win.document.querySelectorAll("#f-cards .vcard")];
+    const types = vc.map(c => c.querySelector("b")?.textContent || "");
+    const rich = vc.every(c => /[\d,.]+ t/.test(c.textContent) && c.querySelector("img"));
+    say("flotte (types)         :", vc.length, "| tonnage+photo :", rich,
+        "| types :", types.join(", ") || "—");
+    say("bloc types supprimé    :", !win.document.querySelector("#f-types"));
+  }
 
   // --- rapports ---
   win.go("rapports");

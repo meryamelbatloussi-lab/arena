@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.2-single"
+VERSION = "2.1.3-single"
 HERE = Path(__file__).resolve().parent
 
 # --------------------------------------------------------------------------
@@ -151,10 +151,14 @@ def d(n):
     return (dt.date.today() + dt.timedelta(days=n)).isoformat()
 
 
-DEMO_TRUCKS = [("12345-A-1", "Semi 24 t", 182400, 12, 210),
-               ("67890-B-6", "Porteur 12 t", 96350, 48, 120),
-               ("24680-A-9", "Frigo 8 t", 141800, -3, 300),
-               ("13579-D-1", "Fourgon 3 t", 58200, 75, 25)]
+DEMO_TRUCKS = [("12345-A-1", "Semi 24 t", 182400, 12, 210, 24),
+               ("67890-B-6", "Porteur 12 t", 96350, 48, 120, 12),
+               ("24680-A-9", "Frigo 8 t", 141800, -3, 300, 24),
+               ("13579-D-1", "Fourgon 3 t", 58200, 75, 25, 3.5),
+               ("20987-C-3", "Plateau 20 t", 121500, 30, 180, 20),
+               ("31245-K-7", "Citerne 30 t", 98700, 20, 240, 30),
+               ("45781-H-2", "Benne 26 t", 76400, 55, 90, 26),
+               ("58420-T-5", "Porte-engin 35 t", 63900, 90, 150, 35)]
 DEMO_DRIVERS = [("Hassan Benali", "06 61 22 40 18", "EC", 420, 4.8, 2016),
                 ("Karim El Idrissi", "06 62 77 19 03", "C", 95, 4.6, 2019),
                 ("Mohamed Amrani", "06 70 15 88 42", "C", 610, 4.9, 2014),
@@ -199,9 +203,9 @@ def init_db():
         if not c.execute("SELECT 1 FROM users").fetchone():
             c.execute("INSERT INTO users(email,pw,role,name) VALUES(?,?,?,?)",
                       ("youssef@atlas.ma", hash_pw(os.getenv("ADMIN_PASSWORD", "atlas2026")), "admin", "Youssef"))
-            for plate, typ, km, svc, ins in DEMO_TRUCKS:
-                c.execute("INSERT INTO trucks(plate,type,km,service,ins) VALUES(?,?,?,?,?)",
-                          (plate, typ, km, d(svc), d(ins)))
+            for plate, typ, km, svc, ins, ton in DEMO_TRUCKS:
+                c.execute("INSERT INTO trucks(plate,type,km,service,ins,tonnage) VALUES(?,?,?,?,?,?)",
+                          (plate, typ, km, d(svc), d(ins), ton))
             for i, (name, tel, permis, exp, note, since) in enumerate(DEMO_DRIVERS, 1):
                 c.execute("INSERT INTO drivers(name,tel,permis,exp,note,since,truck_id) VALUES(?,?,?,?,?,?,?)",
                           (name, tel, permis, d(exp), note, since, i))

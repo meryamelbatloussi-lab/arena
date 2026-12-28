@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.2)
+# TMS — Documentation des modifications (version 2.1.3)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -48,6 +48,18 @@ curl -X PUT http://127.0.0.1:8000/api/trucks/1 -H "Content-Type: application/jso
      -d '{"tonnage": 26, "photo": "img/type-semi.jpg"}'
 curl -X DELETE http://127.0.0.1:8000/api/trucks/5
 ```
+
+---
+
+## 0 quater. Version 2.1.3 — les types de véhicules sont devenus la flotte
+
+| Ce qui change | Détail |
+|---|---|
+| **Bloc « Types de véhicules » supprimé** | La galerie séparée n'existe plus : elle encombrait la page. |
+| **Tous les types sont dans la flotte** | La flotte contient **8 camions, un par type** : Fourgon 3,5 t · Porteur 12 t · Semi-remorque 24 t · Frigorifique 24 t · Plateau 20 t · Citerne 30 t · Benne 26 t · Porte-engin 35 t. |
+| **Toutes les informations reprises** | Sur chaque carte : **photo studio**, type, **tonnage**, **volume (m³)**, **description**, immatriculation, kilométrage — plus les boutons ✏️ Modifier / 🗑 Supprimer. |
+| **Ajouter un véhicule** | `+ Nouveau véhicule` : le type se choisit dans la liste des 8 (le tonnage se remplit tout seul). |
+| **Base** | Nouvelle base = 8 camions ; une base existante garde ses camions (les 4 types manquants sont ajoutés à la main ou via `+ Nouveau véhicule`). |
 
 ---
 

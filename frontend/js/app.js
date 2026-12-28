@@ -261,12 +261,15 @@ $("o-form").onsubmit=async e=>{e.preventDefault();
 function renderFleet(){
   $("f-cards").innerHTML=trucks.map(k=>`<div class="vcard">${vehicle(k.type)}<b>${esc(k.type)}</b><span>${esc(k.plate)}</span>
     <small>${fleetTypeOf(k.type).tonnage} t de charge utile</small></div>`).join("");
-  $("f-types").innerHTML=TYPES_FLOTTE.map(t=>`<div class="vcard tcard"><div class="vimg"><img src="${t.img}" alt="${esc(t.name)}" loading="lazy"></div>
-    <b>${esc(t.name)}</b><span><b>${t.tonnage} t</b>${t.volume?` · ${t.volume} m³`:""}</span><small>${esc(t.desc)}</small>
-    <button class="btn ghost mini" data-ntype="${t.id}">Ajouter ce type</button></div>`).join("");
-  document.querySelectorAll("[data-ntype]").forEach(b=>b.onclick=()=>{
-    if(typeof window.newVehicleOfType==="function")window.newVehicleOfType(b.dataset.ntype);
-    else toast("Utilisez « + Nouveau véhicule » et choisissez le type.");});
+  const typesBox=$("f-types");            // les types sont désormais les cartes de la flotte
+  if(typesBox){
+    typesBox.innerHTML=TYPES_FLOTTE.map(t=>`<div class="vcard tcard"><div class="vimg"><img src="${t.img}" alt="${esc(t.name)}" loading="lazy"></div>
+      <b>${esc(t.name)}</b><span><b>${t.tonnage} t</b>${t.volume?` · ${t.volume} m³`:""}</span><small>${esc(t.desc)}</small>
+      <button class="btn ghost mini" data-ntype="${t.id}">Ajouter ce type</button></div>`).join("");
+    document.querySelectorAll("[data-ntype]").forEach(b=>b.onclick=()=>{
+      if(typeof window.newVehicleOfType==="function")window.newVehicleOfType(b.dataset.ntype);
+      else toast("Utilisez « + Nouveau véhicule » et choisissez le type.");});
+  }
   $("f-body").innerHTML=trucks.map(k=>{const g=gps[k.id],l=left(k.service);
     return `<tr><td><b>${k.plate}</b></td><td>${k.type}</td><td>${driverOf(k).name}</td><td>${k.km.toLocaleString("fr-FR")} km</td>
     <td>${fmtD(k.service)} ${due(l)}</td><td>${fmtD(k.ins)} ${due(left(k.ins))}</td>
