@@ -31,7 +31,10 @@ window.Tms = (function () {
     async req(path, { method = "GET", body } = {}) {
       const headers = {};
       if (body !== undefined) headers["Content-Type"] = "application/json";
-      if (this.token) headers["Authorization"] = "Bearer " + this.token;
+      if (this.token) {                              // 3 canaux : proxy d'aperçu = Authorization parfois supprimé
+        headers["Authorization"] = "Bearer " + this.token;
+        headers["X-Tms-Token"] = this.token;
+      }
       const r = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
       let data = null;
       try { data = await r.json(); } catch (e) { /* 204 ou réponse vide */ }
@@ -52,8 +55,16 @@ window.Tms = (function () {
 
     /* ---------- session ---------- */
     loadToken() { try { this.token = localStorage.getItem(TOKEN_KEY); } catch (e) { this.token = null; } },
-    saveToken(t) { this.token = t; try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {} },
-    clearToken() { this.token = null; try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} },
+    saveToken(t) {
+      this.token = t;
+      try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+      try { document.cookie = "tms_token=" + encodeURIComponent(t) + "; path=/; SameSite=Lax"; } catch (e) {}
+    },
+    clearToken() {
+      this.token = null;
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      try { document.cookie = "tms_token=; path=/; max-age=0"; } catch (e) {}
+    },
 
     async ping() {
       try {
@@ -84,7 +95,9 @@ window.Tms = (function () {
     },
 
     async me() {
-      if (!this.token) return null;
+      // Pas de court-circuit sur l'absence de jeton : un serveur lance en mode
+      // demonstration (--no-auth) repond quand meme et l'application s'ouvre
+      // directement, sans passer par l'ecran de connexion.
       try { return await this.req("/me"); } catch (e) { return null; }
     },
 

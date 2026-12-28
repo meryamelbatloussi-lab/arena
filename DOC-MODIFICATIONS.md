@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1)
+# TMS — Documentation des modifications (version 2.1.1)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -13,6 +13,20 @@
 | 2 | **Tous les types de flotte**, avec **photos réelles** et **tonnage** | Page **Flotte → Types de véhicules** : 8 types avec photo et tonnage (3,5 t → 35 t) ; le type choisi alimente la fiche du véhicule |
 | 3 | **Toutes les villes** de la carte dans les commandes + un **délai** par commande pour savoir quand l'affecter au planning | **129 villes** (Maroc complet + hubs étrangers) en saisie assistée (suggestions, ville libre possible) ; champ **« À livrer avant le »** sur chaque commande, contrôlé à l'affectation + alertes |
 | 4 | **Ne rien changer d'autre** ; livrer la **doc** + la méthode de compilation | Aucune autre fonction modifiée ; ce document + section 6 « Comment reconstruire » |
+
+---
+
+## 0 bis. Version 2.1.1 — connexion fiabilisée (aucune donnée touchée)
+
+Trois correctifs, utiles surtout quand l'application est ouverte **à travers un lien d'aperçu en ligne** (proxy) :
+
+| Correctif | Détail |
+|---|---|
+| **Jeton accepté sur 4 canaux** | `Authorization: Bearer …`, `X-Tms-Token`, **cookie** `tms_token`, `?token=…`. Certains proxys d'aperçu suppriment l'en-tête `Authorization` : l'application reste connectée. |
+| **Mode démo `--no-auth`** | `python tms-single.py --no-auth` → aucune page de connexion, on entre directement en administrateur (démo client, kiosque, aperçu). **Par défaut la connexion reste obligatoire.** |
+| **Plus de vieux fichiers en cache** | `Cache-Control: no-store` sur les pages/scripts + `?v=2.1.1` sur les balises `<script>` : le navigateur ne peut plus rejouer un ancien `app.js`. |
+
+Le mot de passe est comparé sans tenir compte des espaces autour, et l'écran de connexion rappelle le compte par défaut.
 
 ---
 

@@ -253,6 +253,7 @@ python tms-single.py --db "D:/mes données/tms.db"
 | `--host` | `127.0.0.1` | interface réseau (`0.0.0.0` pour le réseau local) |
 | `--db` | `tms.db` à côté du fichier | base SQLite (variable `TMS_DB`) |
 | `--no-browser` | ouvre le navigateur | ne pas ouvrir de navigateur |
+| `--no-auth` | connexion obligatoire | **mode démo** : connexion désactivée, on entre directement (pratique pour une démo ou un aperçu en ligne) |
 
 - Compte : `youssef@atlas.ma` / `atlas2026` (changez-le avec `ADMIN_PASSWORD`).
 - Au premier lancement la base est créée et remplie avec une semaine de démonstration.

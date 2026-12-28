@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.0-single"
+VERSION = "2.1.1-single"
 HERE = Path(__file__).resolve().parent
 
 # --------------------------------------------------------------------------
@@ -71,6 +71,17 @@ def secret_key() -> str:
 
 DB = db_path()
 SECRET = secret_key()
+
+# Mode demonstration : aucune connexion demandee (utile pour un apercu en ligne,
+# un kiosque ou une demo devant un client). Desactive par defaut : l'application
+# lancee normalement (python tms-single.py) garde sa page de connexion.
+NO_AUTH = os.getenv("TMS_NO_AUTH", "") not in ("", "0", "false", "False")
+
+
+def open_admin():
+    """Utilisateur admin renvoye quand le mode demonstration est actif."""
+    u = q("SELECT * FROM users ORDER BY (role='admin') DESC, id LIMIT 1", one=True)
+    return dict(u) if u else {"id": 1, "email": "demo@tms.local", "role": "admin", "name": "Démo"}
 
 
 # --------------------------------------------------------------------------
@@ -348,10 +359,14 @@ def me(m, data, user):
 
 @route("POST", r"/api/auth/login")
 def login(m, data, user):
-    email = text(data, "email").lower()
+    email = text(data, "email").strip().lower()
     password = text(data, "password")
     u = q("SELECT * FROM users WHERE email=?", (email,), one=True)
-    if not u or not check_pw(password, u["pw"]):
+    ok = bool(u) and (check_pw(password, u["pw"]) or check_pw(password.strip(), u["pw"]))
+    if not ok:
+        if os.getenv("TMS_VERBOSE"):
+            sys.stderr.write(f"LOGIN REFUSE email={email!r} (compte {'trouvé' if u else 'inexistant'}, "
+                             f"mot de passe {len(password)} caractères)\n")
         raise ApiError(401, "Email ou mot de passe incorrect")
     tok = make_token({"sub": str(u["id"]), "role": u["role"], "name": u["name"],
                       "driver_id": u["driver_id"], "exp": time.time() + 12 * 3600})
@@ -694,7 +709,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "*")
         self.send_header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
-        self.send_header("Cache-Control", "no-store" if ctype.startswith("application/json") else "no-cache")
+        # pas de mise en cache des pages/scripts : evite qu'un proxy serve un vieux JS
+        self.send_header("Cache-Control", "no-store" if ctype.startswith(("application/json", "text/", "application/javascript"))
+                         else "no-cache")
         self.end_headers()
         if self.command != "HEAD" and body:
             self.wfile.write(body)
@@ -716,10 +733,31 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
     def current_user(self):
+        """Le jeton peut arriver par 4 canaux : certains proxys (aperçus en ligne)
+        suppriment l'en-tête Authorization, on accepte donc aussi X-Tms-Token,
+        le cookie tms_token et le paramètre ?token=."""
+        cands = []
         header = self.headers.get("Authorization") or ""
-        if not header.lower().startswith("bearer "):
-            return None
-        return read_token(header[7:].strip())
+        if header.lower().startswith("bearer "):
+            cands.append(header[7:].strip())
+        cands.append((self.headers.get("X-Tms-Token") or "").strip())
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == "tms_token" and v:
+                cands.append(v.strip())
+        qs = parse_qs(urlsplit(self.path).query)
+        if qs.get("token"):
+            cands.append(qs["token"][0].strip())
+        for tok in cands:
+            if tok:
+                u = read_token(tok)
+                if u:
+                    return u
+                if os.getenv("TMS_VERBOSE"):
+                    sys.stderr.write(f"JETON INVALIDE (canal={len(cands)}) sur {self.path}\n")
+        if os.getenv("TMS_VERBOSE") and self.path.startswith("/api/"):
+            sys.stderr.write(f"AUCUN JETON sur {self.path}\n")
+        return None
 
     # --- verbes ---
     def do_OPTIONS(self):
@@ -752,6 +790,8 @@ class Handler(BaseHTTPRequestHandler):
                 data = self.read_json() if method in ("POST", "PUT", "PATCH") else {}
                 data["_query"] = parse_qs(parts.query)
                 user = self.current_user()
+                if user is None and NO_AUTH:          # mode demonstration
+                    user = open_admin()
                 for m_method, rx, fn in ROUTES:
                     m = rx.match(path)
                     if m and m_method == method:
@@ -799,9 +839,13 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=int(os.getenv("PORT", "8000")))
     ap.add_argument("--db", help="chemin du fichier SQLite (défaut : tms.db à côté du script)")
     ap.add_argument("--no-browser", action="store_true", help="ne pas ouvrir le navigateur")
+    ap.add_argument("--no-auth", action="store_true",
+                    help="mode demonstration : connexion desactivee (tout le monde est admin)")
     a = ap.parse_args()
 
-    global DB
+    global DB, NO_AUTH
+    if a.no_auth:
+        NO_AUTH = True
     if a.db:
         DB = Path(a.db).expanduser().resolve()
         DB.parent.mkdir(parents=True, exist_ok=True)
@@ -823,7 +867,10 @@ def main() -> int:
     print(f"  Base    : {DB}")
     if a.host in ("0.0.0.0", "::"):                  # accessible depuis le reseau local
         print(f"  Reseau  : http://<ip-de-ce-pc>:{a.port}/")
-    print("  Compte  : youssef@atlas.ma / atlas2026")
+    if NO_AUTH:
+        print("  Mode    : DEMO - connexion desactivee (acces direct)")
+    else:
+        print("  Compte  : youssef@atlas.ma / atlas2026")
     print("  Arrêter : Ctrl + C")
     print("=" * 62)
     if not a.no_browser:
