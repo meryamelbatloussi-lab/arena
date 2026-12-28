@@ -33,8 +33,12 @@ def build(out: Path) -> Path:
     if "__ASSETS__" not in template:
         raise SystemExit("Le modèle ne contient pas le marqueur __ASSETS__")
 
+    names = list(FILES)
+    # photos des types de véhicules : embarquées aussi (servies sous img/…)
+    names += [f"img/{p.name}" for p in sorted((FRONTEND / "img").glob("*.jpg"))]
+
     assets = {}
-    for name in FILES:
+    for name in names:
         p = FRONTEND / name
         if not p.is_file():
             raise SystemExit(f"Fichier manquant : {p}")
@@ -47,6 +51,7 @@ def build(out: Path) -> Path:
 
     # vérifie que le résultat compile
     compile(source, str(out), "exec")
+    print(f"  {len(names)} fichiers embarqués ({sum(len(v) for v in assets.values()) // 1024} Ko de base64)")
     return out
 
 
@@ -56,7 +61,7 @@ def main() -> int:
     a = ap.parse_args()
     out = build(Path(a.out))
     kb = out.stat().st_size / 1024
-    print(f"OK  {out}  ({kb:.0f} Ko, {len(FILES)} fichiers frontend embarqués)")
+    print(f"OK  {out}  ({kb:.0f} Ko)")
     print(f"    lancer :  python \"{out.name}\"")
     return 0
 

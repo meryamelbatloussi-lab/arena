@@ -8,6 +8,7 @@ addPage("alertes",'Alertes <span id="al-n" class="tag bad"></span>',`
 <div class="head"><div><h1>Alertes</h1><p>Entretien, documents, retards, factures et problèmes signalés</p></div></div>
 <div class="box"><h2>Signaler un problème</h2><form class="form" id="al-form">
 <label>Camion<select id="al-truck"></select></label>
+<label>Chauffeur<select id="al-driver"></select></label>
 <label>Type<select id="al-type"><option>Panne</option><option>Accident</option><option>Retard</option><option>Marchandise abîmée</option><option>Autre</option></select></label>
 <label>Description<input id="al-text" required placeholder="Que se passe-t-il ?"></label>
 <button class="btn" type="submit">Ajouter l’alerte</button></form></div>
@@ -20,6 +21,7 @@ addPage("rapports","Rapports",`
 // ---------- Alertes ----------
 let pb=[];try{pb=JSON.parse(localStorage.getItem("tms-problems")||"[]");}catch(e){}
 const savePb=()=>{try{localStorage.setItem("tms-problems",JSON.stringify(pb));}catch(e){}};
+window.tmsProblems=()=>pb;                          // utilisé par le rapport chauffeur
 const alerts=()=>{const al=[];
   pb.forEach(p=>al.push({u:p.type==="Panne"||p.type==="Accident",t:`${p.type} : ${esc(p.plate)}, ${esc(p.text)} (${p.date})`,id:p.id}));
   trucks.forEach(k=>{const s=left(k.service),a=left(k.ins);
@@ -27,11 +29,18 @@ const alerts=()=>{const al=[];
     if(a<30)al.push({u:a<0,t:`Assurance ${a<0?"expirée":"expire dans "+a+" j"} : ${k.plate}`});});
   drivers.forEach(d=>{const l=left(d.exp);if(l<60)al.push({u:l<0,t:`Permis de ${esc(d.name)} : ${l<0?"expiré":"expire dans "+l+" j"}`});});
   invoices.filter(i=>!i.paid&&i.due<0).forEach(i=>al.push({u:true,t:`Facture ${i.n} en retard (${esc(i.client)})`}));
+  orders.forEach(o=>{const l=dlLeft(o);
+    if(l!==null&&l<=1)al.push({u:l<0,t:`Commande ${esc(o.client)} (${esc(o.from)} → ${esc(o.to)}) : ${l<0?"délai dépassé":"à livrer dans "+l+" j"}`});});
   trips.filter(t=>t.status==="retard").forEach(t=>al.push({u:false,t:`Retard : ${t.from} → ${t.to} (${truckOf(t.truck).plate})`}));
   return al.sort((a,b)=>b.u-a.u);};
 function renderAl(){
   const al=alerts();$("al-n").textContent=al.length||"";
-  const sel=$("al-truck").value;$("al-truck").innerHTML=trucks.map(k=>`<option>${k.plate}</option>`).join("");if(sel)$("al-truck").value=sel;
+  const sel=$("al-truck").value;$("al-truck").innerHTML=trucks.map(k=>`<option>${esc(k.plate)}</option>`).join("");if(sel)$("al-truck").value=sel;
+  if($("al-driver")){
+    const cur=$("al-driver").value;
+    $("al-driver").innerHTML='<option value="0">Chauffeur du camion</option>'+drivers.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("");
+    if(cur)$("al-driver").value=cur;
+  }
   $("al-list").innerHTML=al.map(a=>`<div class="alert"><span class="tag ${a.u?"bad":"retard"}">${a.u?"Urgent":"À suivre"}</span><span style="flex:1">${a.t}</span>${a.id?`<button class="btn ghost" data-ok="${a.id}">Résolu</button>`:""}</div>`).join("")||'<p class="empty">Aucune alerte.</p>';
   document.querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{
     if(Tms.on&&/^\d+$/.test(b.dataset.ok)){
@@ -40,13 +49,14 @@ function renderAl(){
     pb=pb.filter(p=>String(p.id)!==String(b.dataset.ok));savePb();renderAl();});}
 $("al-form").onsubmit=async e=>{e.preventDefault();
   const plate=$("al-truck").value,type=$("al-type").value,text=$("al-text").value.trim();
-  let id=Date.now();
+  const driverId=$("al-driver")?+$("al-driver").value:0;
+  const k=trucks.find(t=>t.plate===plate);
+  let id=Date.now(),driver=driverId;
   if(Tms.on){
-    const k=trucks.find(t=>t.plate===plate);
-    try{id=(await Tms.createIncident({truckId:k?k.id:0,type,text})).id;}
+    try{const r=await Tms.createIncident({truckId:k?k.id:0,type,text,driverId:driverId||null});id=r.id;driver=r.driver_id||driverId;}
     catch(err){toast("Refusé : "+Tms.msg(err));return;}
-  }
-  pb.push({id,plate,type,text,date:new Date().toLocaleString("fr-FR")});
+  }else if(!driver&&k){const own=drivers.find(d=>d.truck===k.id);driver=own?own.id:0;}
+  pb.push({id,plate,type,text,driver,date:new Date().toLocaleString("fr-FR")});
   savePb();$("al-text").value="";renderAl();toast("Alerte ajoutée");};
 
 // Appelée par api.js avec les incidents non résolus du serveur.

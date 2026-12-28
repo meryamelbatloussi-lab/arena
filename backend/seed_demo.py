@@ -94,9 +94,9 @@ def main(force=False):
           (f"FAC-{dt.date.today().year}-{112 + 3 * INVOICES.index((client, type_, amt, since, due, paid))}",
            client, type_, amt, d(since), d(due), paid), commit=True)
 
-    for client, a, b, load, dur in ORDERS:
-        q("INSERT INTO orders(client,origin,dest,load,dur) VALUES(?,?,?,?,?)",
-          (client, a, b, load, dur), commit=True)
+    for i, (client, a, b, load, dur) in enumerate(ORDERS):
+        q("INSERT INTO orders(client,origin,dest,load,dur,deadline) VALUES(?,?,?,?,?,?)",
+          (client, a, b, load, dur, d((-1, 1, 3)[i % 3])), commit=True)   # délai de livraison
 
     print(f"Base prête : {DB}")
     print(f"  {n} trajets (semaine du {day(0)}), {len(ORDERS)} commandes, {len(INVOICES)} factures")

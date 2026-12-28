@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.0.0-single"
+VERSION = "2.1.0-single"
 HERE = Path(__file__).resolve().parent
 
 # --------------------------------------------------------------------------
@@ -80,14 +80,27 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE, pw TEXT, role TEXT, name TEXT, driver_id INTEGER);
 CREATE TABLE IF NOT EXISTS trucks(id INTEGER PRIMARY KEY, plate TEXT UNIQUE NOT NULL, type TEXT, km INTEGER DEFAULT 0, service TEXT, ins TEXT, photo TEXT);
 CREATE TABLE IF NOT EXISTS drivers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, tel TEXT, permis TEXT, exp TEXT, note REAL DEFAULT 0, since INTEGER, truck_id INTEGER REFERENCES trucks(id), photo TEXT);
-CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, client TEXT NOT NULL, origin TEXT, dest TEXT, load TEXT, dur REAL DEFAULT 2, status TEXT DEFAULT 'a_affecter');
-CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, order_id INTEGER, truck_id INTEGER REFERENCES trucks(id), day TEXT, origin TEXT, dest TEXT, s REAL, e REAL, status TEXT DEFAULT 'planifie', client TEXT, load TEXT);
+CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, client TEXT NOT NULL, origin TEXT, dest TEXT, load TEXT, dur REAL DEFAULT 2, status TEXT DEFAULT 'a_affecter', deadline TEXT);
+CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, order_id INTEGER, truck_id INTEGER REFERENCES trucks(id), driver_id INTEGER, day TEXT, origin TEXT, dest TEXT, s REAL, e REAL, status TEXT DEFAULT 'planifie', client TEXT, load TEXT);
 CREATE TABLE IF NOT EXISTS invoices(n TEXT PRIMARY KEY, client TEXT, type TEXT, amt REAL, date TEXT, due TEXT, paid INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, truck_id INTEGER, type TEXT, text TEXT, date TEXT, resolved INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, truck_id INTEGER, driver_id INTEGER, type TEXT, text TEXT, date TEXT, resolved INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS positions(id INTEGER PRIMARY KEY, truck_id INTEGER, lat REAL, lng REAL, speed REAL, ts TEXT);
 CREATE INDEX IF NOT EXISTS ix_pos ON positions(truck_id, ts);
 CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
 """
+
+
+# colonnes ajoutees apres la premiere version : on complete les bases existantes
+MIGRATIONS = [("orders", "deadline", "TEXT"), ("trips", "driver_id", "INTEGER"),
+              ("incidents", "driver_id", "INTEGER")]
+
+
+def migrate(c):
+    for table, col, typ in MIGRATIONS:
+        cols = {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
+        if col not in cols:
+            c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+    c.commit()
 
 
 def db() -> sqlite3.Connection:
@@ -170,6 +183,7 @@ def init_db():
     c = db()
     try:
         c.executescript(SCHEMA)
+        migrate(c)
         c.execute("PRAGMA journal_mode=WAL")
         if not c.execute("SELECT 1 FROM users").fetchone():
             c.execute("INSERT INTO users(email,pw,role,name) VALUES(?,?,?,?)",
@@ -196,9 +210,9 @@ def init_db():
             for i, (client, typ, amt, since, due, paid) in enumerate(DEMO_INVOICES):
                 c.execute("INSERT OR REPLACE INTO invoices(n,client,type,amt,date,due,paid) VALUES(?,?,?,?,?,?,?)",
                           (f"FAC-{dt.date.today().year}-{112 + 3 * i}", client, typ, amt, d(since), d(due), paid))
-            for client, a, b, load, dur in DEMO_ORDERS:
-                c.execute("INSERT INTO orders(client,origin,dest,load,dur) VALUES(?,?,?,?,?)",
-                          (client, a, b, load, dur))
+            for i, (client, a, b, load, dur) in enumerate(DEMO_ORDERS):
+                c.execute("INSERT INTO orders(client,origin,dest,load,dur,deadline) VALUES(?,?,?,?,?,?)",
+                          (client, a, b, load, dur, d((-1, 1, 3)[i % 3])))    # délai de livraison
             c.commit()
     finally:
         c.close()
@@ -383,6 +397,74 @@ def add_driver(m, data, user):
                      dt.date.today().year, truck_id or None), commit=True)}
 
 
+@route("PUT", r"/api/drivers/(\d+)")
+def update_driver(m, data, user):
+    need(user, *STAFF_ROLES)
+    did = int(m.group(1))
+    if not q("SELECT 1 FROM drivers WHERE id=?", (did,), one=True):
+        raise ApiError(404, "Chauffeur introuvable")
+    sets, args = [], []
+    if "name" in data:
+        sets.append("name=?"); args.append(text(data, "name"))
+    if "tel" in data:
+        sets.append("tel=?"); args.append(text(data, "tel"))
+    if "permis" in data:
+        sets.append("permis=?"); args.append(text(data, "permis"))
+    if "exp" in data:
+        sets.append("exp=?"); args.append(iso_date(data, "exp"))
+    if "since" in data:
+        sets.append("since=?"); args.append(integer(data, "since", 0, 1900))
+    if "note" in data:
+        sets.append("note=?"); args.append(number(data, "note", 0, ge=0, le=5))
+    if "truck_id" in data:
+        truck_id = integer(data, "truck_id", 0) or None
+        if truck_id:
+            if not q("SELECT 1 FROM trucks WHERE id=?", (truck_id,), one=True):
+                raise ApiError(404, "Camion introuvable")
+            q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (truck_id,), commit=True)  # 1 camion = 1 chauffeur
+        sets.append("truck_id=?"); args.append(truck_id)
+    if sets:
+        q(f"UPDATE drivers SET {', '.join(sets)} WHERE id=?", (*args, did), commit=True)
+    return {"ok": True}
+
+
+@route("DELETE", r"/api/drivers/(\d+)")
+def delete_driver(m, data, user):
+    need(user, *STAFF_ROLES)
+    did = int(m.group(1))
+    if not q("SELECT 1 FROM drivers WHERE id=?", (did,), one=True):
+        raise ApiError(404, "Chauffeur introuvable")
+    q("UPDATE trips SET driver_id=NULL WHERE driver_id=?", (did,), commit=True)
+    q("UPDATE incidents SET driver_id=NULL WHERE driver_id=?", (did,), commit=True)
+    q("UPDATE users SET driver_id=NULL WHERE driver_id=?", (did,), commit=True)
+    q("DELETE FROM drivers WHERE id=?", (did,), commit=True)
+    return {"ok": True}
+
+
+@route("GET", r"/api/drivers/(\d+)/report")
+def driver_report(m, data, user):
+    """Rapport d'un chauffeur : trajets, heures, incidents, accidents."""
+    u = need(user, *ALL_ROLES)
+    did = int(m.group(1))
+    d_ = q("SELECT * FROM drivers WHERE id=?", (did,), one=True)
+    if not d_:
+        raise ApiError(404, "Chauffeur introuvable")
+    if u["role"] == "chauffeur" and u.get("driver_id") != did:
+        raise ApiError(403, "Ce rapport n'est pas le vôtre")
+    inc = q("SELECT i.*, k.plate FROM incidents i LEFT JOIN trucks k ON k.id=i.truck_id "
+            "WHERE i.driver_id=? ORDER BY i.date DESC", (did,))
+    if d_["truck_id"]:                       # incidents du camion non rattachés à un chauffeur
+        inc += q("SELECT i.*, k.plate FROM incidents i JOIN trucks k ON k.id=i.truck_id "
+                 "WHERE i.driver_id IS NULL AND i.truck_id=? ORDER BY i.date DESC", (d_["truck_id"],))
+    trips_d = q("SELECT * FROM trips WHERE driver_id=? ORDER BY day DESC, s DESC", (did,))
+    hours = sum((t["e"] or 0) - (t["s"] or 0) for t in trips_d)
+    accidents = [i for i in inc if i["type"] == "Accident"]
+    return {"driver": d_, "incidents": inc,
+            "stats": {"trips": len(trips_d), "hours": round(hours, 1),
+                      "incidents": len(inc), "accidents": len(accidents),
+                      "open": len([i for i in inc if not i["resolved"]])}}
+
+
 @route("GET", r"/api/orders")
 def orders(m, data, user):
     need(user, *STAFF_ROLES)
@@ -392,9 +474,10 @@ def orders(m, data, user):
 @route("POST", r"/api/orders")
 def add_order(m, data, user):
     need(user, *STAFF_ROLES)
-    return 201, {"id": q("INSERT INTO orders(client,origin,dest,load,dur) VALUES(?,?,?,?,?)",
+    deadline = iso_date(data, "deadline") if data.get("deadline") else None   # peut être déjà dépassé
+    return 201, {"id": q("INSERT INTO orders(client,origin,dest,load,dur,deadline) VALUES(?,?,?,?,?,?)",
                     (text(data, "client"), text(data, "origin"), text(data, "dest"),
-                     text(data, "load"), number(data, "dur", 2, gt=0)), commit=True)}
+                     text(data, "load"), number(data, "dur", 2, gt=0), deadline), commit=True)}
 
 
 @route("POST", r"/api/orders/(\d+)/assign")
@@ -410,16 +493,25 @@ def assign(m, data, user):
     day = iso_date(data, "day")
     if day < d(0):
         raise ApiError(422, "On ne planifie pas dans le passé")
+    if o["deadline"] and day > o["deadline"]:
+        raise ApiError(422, f"Délai dépassé : la commande doit être livrée avant le {o['deadline']}")
+    driver_id = integer(data, "driver_id", 0) or None
+    if driver_id is None:                       # par défaut : le chauffeur affecté au camion
+        own = q("SELECT id FROM drivers WHERE truck_id=?", (truck_id,), one=True)
+        driver_id = own["id"] if own else None
+    elif not q("SELECT 1 FROM drivers WHERE id=?", (driver_id,), one=True):
+        raise ApiError(404, "Chauffeur introuvable")
     last = q("SELECT MAX(e) m FROM trips WHERE truck_id=? AND day=?", (truck_id, day), one=True)["m"]
     start = max(6.5, (last + .5) if last else 6.5)
     end = start + o["dur"]
     if end > 22:
         raise ApiError(409, "Pas de créneau libre ce jour-là pour ce camion")
-    tid = q("""INSERT INTO trips(order_id,truck_id,day,origin,dest,s,e,client,load)
-               VALUES(?,?,?,?,?,?,?,?,?)""",
-            (oid, truck_id, day, o["origin"], o["dest"], start, end, o["client"], o["load"]), commit=True)
+    tid = q("""INSERT INTO trips(order_id,truck_id,driver_id,day,origin,dest,s,e,client,load)
+               VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            (oid, truck_id, driver_id, day, o["origin"], o["dest"], start, end,
+             o["client"], o["load"]), commit=True)
     q("UPDATE orders SET status='affectee' WHERE id=?", (oid,), commit=True)
-    return 201, {"trip_id": tid, "s": start, "e": end}
+    return 201, {"trip_id": tid, "s": start, "e": end, "driver_id": driver_id}
 
 
 @route("GET", r"/api/trips")
@@ -486,9 +578,15 @@ def pay(m, data, user):
 @route("POST", r"/api/incidents")
 def add_incident(m, data, user):
     need(user, *ALL_ROLES)
-    return 201, {"id": q("INSERT INTO incidents(truck_id,type,text,date) VALUES(?,?,?,?)",
-                    (integer(data, "truck_id", required=True), text(data, "type"), text(data, "text"),
-                     dt.datetime.now().isoformat(timespec="minutes")), commit=True)}
+    truck_id = integer(data, "truck_id", required=True)
+    driver_id = integer(data, "driver_id", 0) or None
+    if driver_id is None:                    # par défaut : le chauffeur du camion
+        own = q("SELECT id FROM drivers WHERE truck_id=?", (truck_id,), one=True)
+        driver_id = own["id"] if own else None
+    return 201, {"id": q("INSERT INTO incidents(truck_id,driver_id,type,text,date) VALUES(?,?,?,?,?)",
+                    (truck_id, driver_id, text(data, "type"), text(data, "text"),
+                     dt.datetime.now().isoformat(timespec="minutes")), commit=True),
+                 "driver_id": driver_id}
 
 
 @route("GET", r"/api/incidents")
@@ -522,6 +620,10 @@ def alerts(m, data, user):
                         "text": f"Permis de {x['name']} : {'expiré' if n < 0 else f'expire dans {n} j'}"})
     for i in q("SELECT * FROM invoices WHERE paid=0 AND due<?", (d(0),)):
         out.append({"urgent": True, "text": f"Facture {i['n']} en retard ({i['client']})"})
+    for o in q("SELECT * FROM orders WHERE status='a_affecter' AND deadline IS NOT NULL AND deadline<?",
+               (d(0),)):
+        out.append({"urgent": True,
+                    "text": f"Commande {o['client']} : délai dépassé (à livrer avant le {o['deadline']})"})
     for t in q("SELECT t.*, k.plate FROM trips t JOIN trucks k ON k.id=t.truck_id WHERE t.status='retard'"):
         out.append({"urgent": False, "text": f"Retard : {t['origin']} → {t['dest']} ({t['plate']})"})
     for i in q("SELECT i.*, k.plate FROM incidents i JOIN trucks k ON k.id=i.truck_id WHERE resolved=0"):
@@ -674,8 +776,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def serve_static(self, path: str):
         name = "index.html" if path in ("/", "") else path.lstrip("/")
-        if name.startswith("img/"):
-            raise ApiError(404, "Image non incluse")
         body = ASSET_CACHE.get(name)
         if body is None and name.startswith("js/") and not name.endswith(".js"):
             body = ASSET_CACHE.get(name + ".js")

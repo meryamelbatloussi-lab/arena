@@ -127,3 +127,68 @@ def test_fichier_unique(base_url):
 
         # --- route inconnue ---
         assert c.get("/api/inexistant").status_code == 404
+
+
+def test_nouveautes(base_url):
+    """Nouveautés : chauffeur modifiable/supprimable + rapport, délai de livraison, catalogue."""
+    with httpx.Client(base_url=base_url, timeout=10) as c:
+        tok = c.post("/api/auth/login",
+                     json={"email": "youssef@atlas.ma", "password": "atlas2026"}).json()["token"]
+        H = {"Authorization": "Bearer " + tok}
+
+        # --- photos des types embarquées dans le fichier unique ---
+        img = c.get("/img/type-semi.jpg")
+        assert img.status_code == 200 and img.headers["content-type"].startswith("image/jpeg")
+        assert len(img.content) > 5000
+        assert c.get("/img/inconnu.jpg").status_code == 404
+
+        # --- chauffeur : modification ---
+        drv = c.get("/api/drivers", headers=H).json()[0]
+        assert c.put(f"/api/drivers/{drv['id']}", headers=H,
+                     json={"name": "Hassan Benali Jr", "note": 4.2}).json()["ok"] is True
+        got = next(d for d in c.get("/api/drivers", headers=H).json() if d["id"] == drv["id"])
+        assert got["name"] == "Hassan Benali Jr" and got["note"] == 4.2
+        assert c.put("/api/drivers/9999", headers=H, json={"name": "X"}).status_code == 404
+
+        # --- accident rattaché au chauffeur -> rapport ---
+        c.post("/api/incidents", headers=H, json={
+            "truck_id": drv["truck_id"], "type": "Accident", "text": "aile froissée",
+            "driver_id": drv["id"]})
+        rep = c.get(f"/api/drivers/{drv['id']}/report", headers=H).json()
+        assert rep["stats"]["accidents"] >= 1
+        assert any(i["type"] == "Accident" for i in rep["incidents"])
+        assert rep["driver"]["name"] == "Hassan Benali Jr"
+
+        # --- chauffeur : suppression ---
+        new = c.post("/api/drivers", headers=H, json={
+            "name": "Temporaire", "tel": "0600000000", "permis": "C", "exp": "2030-01-01"}).json()["id"]
+        assert c.delete(f"/api/drivers/{new}", headers=H).json()["ok"] is True
+        assert all(d["id"] != new for d in c.get("/api/drivers", headers=H).json())
+
+        # --- délai de livraison ---
+        oid = c.post("/api/orders", headers=H, json={
+            "client": "Délai SA", "origin": "Casablanca", "dest": "Fès", "load": "3 t",
+            "dur": 4, "deadline": "2030-01-05"}).json()["id"]
+        tard = c.post(f"/api/orders/{oid}/assign", headers=H,
+                      json={"truck_id": 2, "day": "2030-01-06"})
+        assert tard.status_code == 422 and "lai" in tard.json()["detail"]
+        ok = c.post(f"/api/orders/{oid}/assign", headers=H,
+                    json={"truck_id": 2, "day": "2030-01-04", "driver_id": drv["id"]})
+        assert ok.status_code == 201 and ok.json()["driver_id"] == drv["id"]
+        semaine = c.get("/api/trips", headers=H, params={"week_start": "2029-12-31"}).json()
+        trip = next(t for t in semaine if t["id"] == ok.json()["trip_id"])
+        assert trip["driver_id"] == drv["id"]
+
+        # --- commande déjà hors délai -> alerte ---
+        c.post("/api/orders", headers=H, json={
+            "client": "Retard SA", "origin": "Agadir", "dest": "Rabat", "load": "2 t",
+            "dur": 5, "deadline": "2020-01-01"})
+        alertes = c.get("/api/alerts", headers=H).json()
+        assert any("délai dépassé" in a["text"] for a in alertes)
+
+        # --- le chauffeur par défaut suit le camion ---
+        oid2 = c.post("/api/orders", headers=H, json={
+            "client": "Auto SA", "origin": "Agadir", "dest": "Tiznit", "load": "1 t",
+            "dur": 2, "deadline": "2030-02-01"}).json()["id"]
+        r2 = c.post(f"/api/orders/{oid2}/assign", headers=H, json={"truck_id": 1, "day": "2030-01-30"})
+        assert r2.status_code == 201 and r2.json()["driver_id"] == drv["id"]   # chauffeur du camion 1

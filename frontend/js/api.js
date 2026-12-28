@@ -115,7 +115,7 @@ window.Tms = (function () {
 
       // --- planning de la semaine en cours (l'UI compte les jours 0..6) ---
       trips = (await this.req("/trips")).map(t => ({
-        id: t.id, truck: t.truck_id, day: isoToIdx(t.day),
+        id: t.id, truck: t.truck_id, driver: t.driver_id || 0, day: isoToIdx(t.day),
         from: t.origin, to: t.dest, s: t.s, e: t.e,
         status: t.status, client: t.client, load: t.load,
       })).filter(t => t.day >= 0 && t.day <= 6);
@@ -123,6 +123,7 @@ window.Tms = (function () {
       // --- commandes à affecter ---
       orders = ORD.map(o => ({
         id: o.id, client: o.client, from: o.origin, to: o.dest, load: o.load, dur: o.dur,
+        deadline: o.deadline || null,
       }));
 
       // --- factures (l'UI raisonne en décalage de jours, l'API en dates ISO) ---
@@ -196,13 +197,15 @@ window.Tms = (function () {
     /* ---------- écritures ---------- */
     async createOrder(o) {
       const r = await this.req("/orders", { method: "POST", body: {
-        client: o.client, origin: o.from, dest: o.to, load: o.load, dur: o.dur } });
+        client: o.client, origin: o.from, dest: o.to, load: o.load, dur: o.dur,
+        deadline: o.deadline || null } });
       return r.id;
     },
 
-    async assignOrder(orderId, truckId, dayIdx) {
+    async assignOrder(orderId, truckId, dayIdx, driverId) {
       return this.req(`/orders/${orderId}/assign`, { method: "POST", body: {
-        truck_id: truckId, day: idxToIso(dayIdx) } });        // -> { trip_id, s, e }
+        truck_id: truckId, day: idxToIso(dayIdx), driver_id: driverId || null } });
+      // -> { trip_id, s, e, driver_id }
     },
 
     async setTripStatus(tripId, status) {
@@ -223,13 +226,32 @@ window.Tms = (function () {
         name, tel, permis, exp, truck_id: truckId || null } }); // -> { id }
     },
 
+    async updateDriver(id, { name, tel, permis, exp, truckId }) {
+      const body = {};
+      if (name !== undefined) body.name = name;
+      if (tel !== undefined) body.tel = tel;
+      if (permis !== undefined) body.permis = permis;
+      if (exp !== undefined) body.exp = exp;
+      if (truckId !== undefined) body.truck_id = truckId || null;
+      return this.req(`/drivers/${id}`, { method: "PUT", body });
+    },
+
+    async deleteDriver(id) {
+      return this.req(`/drivers/${id}`, { method: "DELETE" });
+    },
+
+    async driverReport(id) {
+      return this.req(`/drivers/${id}/report`);      // -> { driver, stats, incidents }
+    },
+
     async createTruck({ plate, type, km, service, ins, driverId }) {
       return this.req("/trucks", { method: "POST", body: {
         plate, type, km, service, ins, driver_id: driverId || null } }); // -> { id }
     },
 
-    async createIncident({ truckId, type, text }) {
-      return this.req("/incidents", { method: "POST", body: { truck_id: truckId, type, text } });
+    async createIncident({ truckId, type, text, driverId }) {
+      return this.req("/incidents", { method: "POST", body: {
+        truck_id: truckId, type, text, driver_id: driverId || null } });
     },
 
     async resolveIncident(id) {

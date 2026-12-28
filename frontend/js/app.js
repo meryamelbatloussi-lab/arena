@@ -1,7 +1,55 @@
 // ============ DONNÉES (à remplacer plus tard par ton API Python) ============
 const TODAY = (new Date().getDay()+6)%7;   // 0 = lundi ... 6 = dimanche
-const CITIES = {"Agadir":[30.4278,-9.5981],"Inezgane":[30.3553,-9.5347],"Taroudant":[30.4703,-8.8769],"Tiznit":[29.6974,-9.7316],
-  "Essaouira":[31.5085,-9.7595],"Marrakech":[31.6295,-7.9811],"Casablanca":[33.5731,-7.5898],"Tanger":[35.7595,-5.8340],"Laâyoune":[27.1253,-13.1625]};
+const CITIES = {
+  // --- Souss-Massa ---
+  "Agadir":[30.4278,-9.5981],"Inezgane":[30.3553,-9.5347],"Aït Melloul":[30.3342,-9.4972],"Dcheira":[30.3833,-9.5333],
+  "Taroudant":[30.4703,-8.8769],"Oulad Teima":[30.3936,-9.2097],"Biougra":[30.2147,-9.3706],"Tiznit":[29.6974,-9.7316],
+  "Sidi Ifni":[29.3797,-10.1745],"Tafraout":[29.7200,-8.9700],"Taliouine":[30.5300,-7.9200],"Aït Baha":[30.0667,-9.1667],
+  "Inezgane Port":[30.3500,-9.5500],"Taghazout":[30.5450,-9.7100],
+  // --- Marrakech-Safi ---
+  "Essaouira":[31.5085,-9.7595],"Marrakech":[31.6295,-7.9811],"Chichaoua":[31.5450,-8.7620],"Imintanoute":[31.1700,-8.8500],
+  "Amizmiz":[31.2169,-8.2300],"Aït Ourir":[31.5644,-7.6626],"Tahannaout":[31.3547,-7.9511],"Safi":[32.2994,-9.2372],
+  "Youssoufia":[32.2465,-8.5293],"Sidi Bennour":[32.6524,-8.4272],"El Kelaa des Sraghna":[32.0525,-7.4056],
+  "Ben Guerir":[32.2403,-7.9526],"Oualidia":[32.7333,-9.0333],"Tamanar":[31.0000,-9.6700],"Sidi Rahal":[31.9167,-7.5167],
+  // --- Casablanca-Settat ---
+  "Casablanca":[33.5731,-7.5898],"Mohammedia":[33.6861,-7.3830],"El Jadida":[33.2316,-8.5007],"Azemmour":[33.2895,-8.3426],
+  "Settat":[33.0010,-7.6166],"Berrechid":[33.2655,-7.5872],"Benslimane":[33.6138,-7.1211],"Sidi Smail":[32.8333,-8.4667],
+  "El Borouj":[32.4833,-7.2000],"Bouznika":[33.7894,-7.1594],"Bnou Ahmad":[33.0500,-7.4667],
+  // --- Rabat-Salé-Kénitra ---
+  "Rabat":[34.0209,-6.8416],"Salé":[34.0531,-6.7985],"Témara":[33.9287,-6.9067],"Skhirat":[33.8500,-7.0300],
+  "Kénitra":[34.2610,-6.5802],"Sidi Kacem":[34.2264,-5.7069],"Sidi Slimane":[34.2647,-5.9269],"Khemisset":[33.8242,-6.0658],
+  "Tifelt":[33.8942,-6.3289],"Ain El Aouda":[33.8000,-6.8000],"Rommani":[33.5300,-6.6000],
+  // --- Fès-Meknès ---
+  "Fès":[34.0331,-5.0003],"Meknès":[33.8935,-5.5473],"Ifrane":[33.5228,-5.1106],"Azrou":[33.4342,-5.2215],
+  "El Hajeb":[33.6861,-5.3711],"Sefrou":[33.8305,-4.8361],"Boulemane":[33.3638,-4.7290],"Moulay Idriss":[34.0540,-5.5230],
+  "Moulay Yacoub":[34.0833,-5.1833],"Ain Taoujdate":[33.9500,-5.2167],"Tissa":[34.2833,-4.6667],
+  // --- Tanger-Tétouan-Al Hoceima ---
+  "Tanger":[35.7595,-5.8340],"Tétouan":[35.5785,-5.3684],"M'diq":[35.6850,-5.3250],"Fnideq":[35.8500,-5.3550],
+  "Martil":[35.6167,-5.2667],"Larache":[35.1932,-6.1557],"Asilah":[35.4653,-6.0342],"Ksar El Kebir":[35.0000,-5.9000],
+  "Ouezzane":[34.7956,-5.5790],"Chefchaouen":[35.1688,-5.2636],"Al Hoceima":[35.2517,-3.9372],"Bab Berred":[35.0167,-4.9167],
+  // --- Oriental ---
+  "Nador":[35.1681,-2.9335],"Berkane":[34.9199,-2.3190],"Oujda":[34.6867,-1.9114],"Taourirt":[34.4073,-2.8971],
+  "Guercif":[34.2264,-3.3536],"Jerada":[34.3100,-2.1600],"Figuig":[32.1090,-1.2286],"Bouarfa":[32.5333,-1.9500],
+  "Saïdia":[35.0833,-2.2333],"Midar":[34.9500,-3.5333],
+  // --- Béni Mellal-Khénifra ---
+  "Beni Mellal":[32.3373,-6.3498],"Kasba Tadla":[32.5990,-6.3490],"Fquih Ben Salah":[32.5020,-6.6880],
+  "Khouribga":[32.8811,-6.9063],"Oued Zem":[32.8626,-6.5735],"Bejaad":[32.7667,-6.3833],"Azilal":[31.9633,-6.5722],
+  "Demnate":[31.7311,-7.0000],"Khenifra":[32.9394,-5.6686],
+  // --- Drâa-Tafilalet ---
+  "Errachidia":[31.9314,-4.4245],"Midelt":[32.6852,-4.7447],"Rich":[32.2569,-4.5022],"Ouarzazate":[30.9335,-6.9370],
+  "Zagora":[30.3324,-5.8372],"Tinghir":[31.5147,-5.5326],"Erfoud":[31.4350,-4.2330],"Rissani":[31.2830,-4.2670],
+  "Merzouga":[31.0990,-4.0110],"Boumalne Dades":[31.3760,-5.9900],"Kelaat M'Gouna":[31.2100,-6.1500],
+  "Goulmima":[31.6833,-4.9667],"Boudnib":[31.9500,-3.0333],"Agdz":[30.7000,-6.4500],
+  // --- Guelmim-Oued Noun / Laâyoune / Dakhla ---
+  "Guelmim":[28.9870,-10.0574],"Tan-Tan":[28.4380,-11.1000],"Sidi Ifni Sud":[29.1900,-10.2600],"Assa":[28.6094,-9.4289],
+  "Laâyoune":[27.1253,-13.1625],"Boujdour":[26.1250,-14.5000],"Smara":[26.7384,-11.6719],"Dakhla":[23.6848,-15.9580],
+  "Tata":[29.7500,-7.9667],"Akhfenir":[28.1000,-12.0500],
+  // --- hubs hors Maroc (pour les trajets internationaux) ---
+  "Algésiras":[36.1408,-5.4562],"Madrid":[40.4168,-3.7038],"Barcelone":[41.3874,2.1686],"Séville":[37.3891,-5.9845],
+  "Paris":[48.8566,2.3522],"Marseille":[43.2965,5.3698],"Lyon":[45.7640,4.8357],"Bruxelles":[50.8503,4.3517],
+  "Nouakchott":[18.0735,-15.9582],"Dakar":[14.7167,-17.4677],"Alger":[36.7538,3.0588],"Tunis":[36.8065,10.1815]
+};
+const CITY_NAMES = Object.keys(CITIES).sort((a,b)=>a.localeCompare(b,"fr"));
 const addD = n => new Date(Date.now()+n*864e5).toISOString().slice(0,10);
 const trucks = [
  {id:1,plate:"12345-A-1",type:"Semi 24 t",km:182400,service:addD(12),ins:addD(210)},
@@ -65,10 +113,27 @@ const money = n => n.toLocaleString("fr-FR")+" MAD";
 const nowHour = () => {const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=6&&h<=22?h:11.3;};
 const driverOf = k => drivers.find(d=>d.truck===k.id) || {name:"Non assigné"};
 const truckOf = id => trucks.find(k=>k.id===id);
-const km = (a,b) => {const r=Math.PI/180,[x1,y1]=CITIES[a],[x2,y2]=CITIES[b];
+const km = (a,b) => {const A=CITIES[a],B=CITIES[b];if(!A||!B)return null;      // ville hors liste : saisie manuelle
+  const r=Math.PI/180,[x1,y1]=A,[x2,y2]=B;
   const d=Math.sin((x2-x1)*r/2)**2+Math.cos(x1*r)*Math.cos(x2*r)*Math.sin((y2-y1)*r/2)**2;return 12742*Math.asin(Math.sqrt(d));};
 const due = n => n<0 ? '<span class="tag bad">dépassé</span>' : n<30 ? `<span class="tag retard">dans ${n} j</span>` : "";
+// délai de livraison : nombre de jours restants (négatif = dépassé)
+const dlLeft = o => (o && o.deadline) ? left(o.deadline) : null;
+const dlTag = o => {const n=dlLeft(o);
+  if(n===null) return "";
+  const cls=n<0?"bad":n<=1?"retard":"ok";
+  const txt=n<0?"délai dépassé":n===0?"à livrer aujourd’hui":`reste ${n} j`;
+  return `<span class="tag ${cls} dlpill">⏰ ${fmtD(new Date(o.deadline+"T00:00:00"))} · ${txt}</span>`;};
+const isoDay = i => {const d=dayDate(i);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const driverOfTrip = t => (t && t.driver ? drivers.find(d=>d.id===t.driver) : null) || (t ? driverOf(truckOf(t.truck)) : {name:"Non assigné"});
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2600);}
+
+// ---- petite fenêtre modale (rapport chauffeur, etc.) ----
+function openModal(html){$("modal-body").innerHTML=html;$("modal").classList.remove("hide");}
+function closeModal(){$("modal").classList.add("hide");}
+$("modal-x").onclick=closeModal;
+$("modal").onclick=e=>{if(e.target.id==="modal")closeModal();};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
 
 // ============ NAVIGATION ============
 function go(p){
@@ -95,35 +160,59 @@ function renderWeek(){
 }
 function renderAside(){
   const days=[...Array(7).keys()].filter(i=>i>=TODAY);
-  $("orders").innerHTML = orders.length ? orders.map(o=>`<div class="order"><b>${esc(o.from)} → ${esc(o.to)}</b><br><span>${esc(o.client)} · ${esc(o.load)}</span>
-    <div class="act"><select id="sel-${o.id}">${trucks.map(k=>`<option value="${k.id}">${k.plate}</option>`).join("")}</select>
-    <select id="day-${o.id}">${days.map(i=>`<option value="${i}">${dayLbl(i)}</option>`).join("")}</select></div>
-    <div class="act"><button class="btn" data-as="${o.id}">Affecter</button></div></div>`).join("") : '<p class="empty">Tout est affecté.</p>';
+  // les commandes les plus urgentes d'abord (délai le plus proche)
+  const list=[...orders].sort((a,b)=>(a.deadline||"9999-12-31").localeCompare(b.deadline||"9999-12-31"));
+  $("orders").innerHTML = list.length ? list.map(o=>`<div class="order"><div class="oh"><b>${esc(o.from)} → ${esc(o.to)}</b>${dlTag(o)}</div>
+    <span>${esc(o.client)} · ${esc(o.load)} · ${o.dur} h</span>
+    <div class="act"><select id="sel-${o.id}" data-tr="${o.id}" title="Camion">${trucks.map(k=>`<option value="${k.id}">${k.plate}</option>`).join("")}</select>
+    <select id="drv-${o.id}" title="Chauffeur">${drivers.map(d=>`<option value="${d.id}">${esc(d.name)}${d.note?" · "+String(d.note).replace(".",","):""}</option>`).join("")||'<option value="0">Aucun chauffeur</option>'}</select>
+    <button class="btn ghost mini" data-drvrep="${o.id}" title="Rapport du chauffeur (accidents, problèmes)">👤</button></div>
+    <div class="act"><select id="day-${o.id}">${days.map(i=>`<option value="${i}">${dayLbl(i)}</option>`).join("")}</select>
+    <button class="btn" data-as="${o.id}">Affecter</button></div></div>`).join("") : '<p class="empty">Tout est affecté.</p>';
   document.querySelectorAll("[data-as]").forEach(b=>b.onclick=()=>assign(+b.dataset.as));
+  // le chauffeur suit le camion choisi (on peut ensuite en choisir un autre)
+  document.querySelectorAll("[data-tr]").forEach(sel=>sel.onchange=()=>{
+    const oid=+sel.dataset.tr, k=trucks.find(x=>x.id===+sel.value), own=k?drivers.find(d=>d.truck===k.id):null;
+    if(own&&$("drv-"+oid)) $("drv-"+oid).value=own.id;});
+  document.querySelectorAll("[data-drvrep]").forEach(b=>b.onclick=()=>{
+    const sel=$("drv-"+b.dataset.drvrep);
+    if(!sel||!+sel.value){toast("Aucun chauffeur à afficher.");return;}
+    openDriverReport(+sel.value);});
   const x=trips.find(t=>t.id===selTrip);
   if(!x){$("detail").innerHTML='<p class="empty">Clique sur un trajet du planning.</p>';return;}
   const k=truckOf(x.truck);
   $("detail").innerHTML=`<dl><dt>Trajet</dt><dd>${x.from} → ${x.to}</dd><dt>Client</dt><dd>${x.client}</dd><dt>Chargement</dt><dd>${x.load}</dd>
-    <dt>Quand</dt><dd>${dayLbl(x.day)}, ${fmt(x.s)} – ${fmt(x.e)}</dd><dt>Camion</dt><dd>${k.plate}<br>${driverOf(k).name}</dd>
+    <dt>Quand</dt><dd>${dayLbl(x.day)}, ${fmt(x.s)} – ${fmt(x.e)}</dd><dt>Camion</dt><dd>${k.plate}<br>${esc(driverOfTrip(x).name)}
+    <button class="link" data-reptrip="${x.id}">voir le rapport</button></dd>
     <dt>Statut</dt><dd><span class="tag ${x.status}">${LABEL[x.status]}</span></dd></dl>
     <div class="btns"><button class="btn" data-st="route">Démarrer</button><button class="btn ghost" data-st="livre">Livré</button><button class="btn warn" data-st="retard">Retard</button></div>`;
+  document.querySelectorAll("[data-reptrip]").forEach(b=>b.onclick=()=>{
+    const t=trips.find(v=>v.id===+b.dataset.reptrip), d=driverOfTrip(t);
+    if(d&&d.id) openDriverReport(d.id); else toast("Aucun chauffeur sur ce trajet.");});
   document.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{
     if(Tms.on){try{await Tms.setTripStatus(x.id,b.dataset.st);}catch(err){toast("Refusé : "+Tms.msg(err));return;}}
     x.status=b.dataset.st;toast("Statut : "+LABEL[x.status]);renderAll();});
 }
 async function assign(id){
-  const o=orders.find(x=>x.id===id),k=+$("sel-"+id).value,day=+$("day-"+id).value;
+  const o=orders.find(x=>x.id===id),k=+$("sel-"+id).value ,day=+$("day-"+id).value;
+  const drvSel=$("drv-"+id), driver=drvSel?+drvSel.value:0;
+  // le délai de livraison ne doit pas être dépassé par le jour planifié
+  if(o.deadline && isoDay(day)>o.deadline){
+    toast(`Délai dépassé : livraison prévue avant le ${fmtD(new Date(o.deadline+"T00:00:00"))}.`);
+    return;
+  }
   if(Tms.on){                                   // le serveur décide du créneau libre (et dit non si c'est plein)
     try{
-      const r=await Tms.assignOrder(id,k,day);
-      const t={id:r.trip_id,truck:k,day,from:o.from,to:o.to,s:r.s,e:r.e,status:"planifie",client:o.client,load:o.load};
+      const r=await Tms.assignOrder(id,k,day,driver||null);
+      const t={id:r.trip_id,truck:k,driver:r.driver_id||driver||0,day,from:o.from,to:o.to,s:r.s,e:r.e,
+               status:"planifie",client:o.client,load:o.load};
       trips.push(t);orders=orders.filter(x=>x.id!==id);selTrip=t.id;toast("Commande affectée");renderAll();
     }catch(err){toast("Refusé : "+Tms.msg(err));}
     return;
   }
   const s=Math.max(6.5,...trips.filter(t=>t.truck===k&&t.day===day).map(t=>t.e+.5));
   if(s+o.dur>22){toast("Pas de créneau libre ce jour-là pour ce camion.");return;}
-  const t={id:Date.now(),truck:k,day,from:o.from,to:o.to,s,e:s+o.dur,status:"planifie",client:o.client,load:o.load};
+  const t={id:Date.now(),truck:k,driver:driver||0,day,from:o.from,to:o.to,s,e:s+o.dur,status:"planifie",client:o.client,load:o.load};
   trips.push(t);orders=orders.filter(x=>x.id!==id);selTrip=t.id;toast("Commande affectée");renderAll();
 }
 function renderKpis(){
@@ -133,28 +222,51 @@ function renderKpis(){
 
 // ============ COMMANDES ============
 function renderOrdersPage(){
-  const rows=[...orders.map(o=>({id:o.id,client:o.client,from:o.from,to:o.to,day:"—",load:o.load,truck:"Non affecté",st:"À affecter",c:"wait"})),
-    ...trips.map(t=>({id:t.id,client:t.client,from:t.from,to:t.to,day:dayLbl(t.day),load:t.load,truck:truckOf(t.truck).plate,st:LABEL[t.status],c:t.status}))];
-  $("o-count").textContent=rows.length+" commandes cette semaine";
-  $("o-body").innerHTML=rows.map(r=>`<tr><td>CMD-${String(r.id).slice(-4)}</td><td>${esc(r.client)}</td><td>${r.from} → ${r.to}</td><td>${r.day}</td><td>${esc(r.load)}</td><td>${r.truck}</td><td><span class="tag ${r.c}">${r.st}</span></td></tr>`).join("");
+  const rows=[...orders.map(o=>({id:o.id,client:o.client,from:o.from,to:o.to,day:"—",load:o.load,truck:"Non affecté",st:"À affecter",c:"wait",dl:o.deadline||""})),
+    ...trips.map(t=>({id:t.id,client:t.client,from:t.from,to:t.to,day:dayLbl(t.day),load:t.load,truck:truckOf(t.truck).plate,st:LABEL[t.status],c:t.status,dl:""}))];
+  const late=orders.filter(o=>dlLeft(o)!==null&&dlLeft(o)<0).length;
+  $("o-count").textContent=rows.length+" commandes cette semaine"+(late?` · ${late} hors délai`:"");
+  $("o-body").innerHTML=rows.map(r=>`<tr><td>CMD-${String(r.id).slice(-4)}</td><td>${esc(r.client)}</td><td>${esc(r.from)} → ${esc(r.to)}</td><td>${r.day}</td><td>${esc(r.load)}</td><td>${r.truck}</td>
+    <td>${r.dl?dlTag({deadline:r.dl}):"—"}</td><td><span class="tag ${r.c}">${r.st}</span></td></tr>`).join("");
 }
-const opts=Object.keys(CITIES).map(c=>`<option>${c}</option>`).join("");
-$("f-from").innerHTML=opts;$("f-to").innerHTML=opts;$("f-to").value="Marrakech";
+// villes : liste complète (suggestions) et saisie libre pour le reste du monde
+$("city-list").innerHTML=CITY_NAMES.map(c=>`<option value="${esc(c)}"></option>`).join("");
+$("f-from").value="Agadir";$("f-to").value="Marrakech";$("f-delai").value=addD(2);
+function suggestDur(){
+  const k=km($("f-from").value.trim(),$("f-to").value.trim());
+  if(k!==null){$("f-dur").value=Math.max(1.5,Math.round(k*1.3/60*2)/2);
+    $("f-hint").textContent=`Distance estimée : ${Math.round(k*1.3)} km — durée proposée automatiquement.`;}
+  else{$("f-dur").value="";$("f-hint").textContent="Ville hors liste : saisissez la durée estimée à la main.";}
+}
+$("f-from").oninput=suggestDur;$("f-to").oninput=suggestDur;suggestDur();
 $("o-form").onsubmit=async e=>{e.preventDefault();
-  const from=$("f-from").value,to=$("f-to").value;
+  const from=$("f-from").value.trim(),to=$("f-to").value.trim();
+  const client=$("f-client").value.trim(),load=$("f-load").value.trim(),deadline=$("f-delai").value||null;
+  if(!client||!from||!to||!load){toast("Client, villes et chargement sont obligatoires.");return;}
   if(from===to){toast("Départ et arrivée identiques.");return;}
-  const dur=Math.max(1.5,Math.round(km(from,to)*1.3/60*2)/2);
-  const o={id:Date.now(),client:$("f-client").value.trim(),from,to,load:$("f-load").value.trim(),dur};
+  let dur=+$("f-dur").value;
+  if(!dur){const k=km(from,to);if(k!==null)dur=Math.max(1.5,Math.round(k*1.3/60*2)/2);}
+  if(!dur){toast("Indiquez la durée estimée en heures.");return;}
+  const o={id:Date.now(),client,from,to,load,dur,deadline};
   if(Tms.on){
     try{o.id=await Tms.createOrder(o);}
     catch(err){toast("Refusé : "+Tms.msg(err));return;}
   }
   orders.push(o);
-  $("f-client").value="";$("f-load").value="";toast("Commande créée ("+dur+" h estimées)");renderAll();};
+  $("f-client").value="";$("f-load").value="";
+  toast("Commande créée ("+dur+" h"+(deadline?" · à livrer avant le "+fmtD(new Date(deadline+"T00:00:00")):"")+")");
+  renderAll();};
 
 // ============ FLOTTE ============
 function renderFleet(){
-  $("f-cards").innerHTML=trucks.map(k=>`<div class="vcard">${vehicle(k.type)}<b>${k.type}</b><span>${k.plate}</span></div>`).join("");
+  $("f-cards").innerHTML=trucks.map(k=>`<div class="vcard">${vehicle(k.type)}<b>${esc(k.type)}</b><span>${esc(k.plate)}</span>
+    <small>${fleetTypeOf(k.type).tonnage} t de charge utile</small></div>`).join("");
+  $("f-types").innerHTML=TYPES_FLOTTE.map(t=>`<div class="vcard tcard"><div class="vimg"><img src="${t.img}" alt="${esc(t.name)}" loading="lazy"></div>
+    <b>${esc(t.name)}</b><span><b>${t.tonnage} t</b>${t.volume?` · ${t.volume} m³`:""}</span><small>${esc(t.desc)}</small>
+    <button class="btn ghost mini" data-ntype="${t.id}">Ajouter ce type</button></div>`).join("");
+  document.querySelectorAll("[data-ntype]").forEach(b=>b.onclick=()=>{
+    if(typeof window.newVehicleOfType==="function")window.newVehicleOfType(b.dataset.ntype);
+    else toast("Utilisez « + Nouveau véhicule » et choisissez le type.");});
   $("f-body").innerHTML=trucks.map(k=>{const g=gps[k.id],l=left(k.service);
     return `<tr><td><b>${k.plate}</b></td><td>${k.type}</td><td>${driverOf(k).name}</td><td>${k.km.toLocaleString("fr-FR")} km</td>
     <td>${fmtD(k.service)} ${due(l)}</td><td>${fmtD(k.ins)} ${due(left(k.ins))}</td>
@@ -209,26 +321,117 @@ function readPhoto(f,cb){if(!f)return;if(f.size>2e6){toast("Photo trop lourde (2
 function renderDrivers(){
   $("d-list").innerHTML=drivers.map(d=>{const k=truckOf(d.truck);return `<button class="dcard ${d.id===selDrv?"on":""}" data-d="${d.id}"><span class="av">${avatar(d)}</span><span><b>${esc(d.name)}</b><br><small>${k?k.plate:"Aucun camion"}</small></span></button>`;}).join("");
   document.querySelectorAll(".dcard").forEach(b=>b.onclick=()=>{selDrv=+b.dataset.d;renderDrivers();});
-  const d=drivers.find(x=>x.id===selDrv),k=truckOf(d.truck)||{id:0,plate:"—",type:"Aucun camion"},mine=trips.filter(t=>t.truck===k.id).sort((a,b)=>a.day-b.day||a.s-b.s);
+  const d=drivers.find(x=>x.id===selDrv);
+  if(!d){$("d-prof").innerHTML='<p class="empty">Aucun chauffeur : ajoutez-en un avec le bouton ci-dessus.</p>';return;}
+  const k=truckOf(d.truck)||{id:0,plate:"—",type:"Aucun camion"},mine=trips.filter(t=>t.driver?t.driver===d.id:t.truck===k.id).sort((a,b)=>a.day-b.day||a.s-b.s);
   const hrs=mine.filter(t=>t.status!=="planifie").reduce((s,t)=>s+t.e-t.s,0);
+  const plates=k.plate!=="—"?k.plate:null;
+  const inc=(typeof window.tmsProblems==="function"?window.tmsProblems():[]).filter(p=>plates&&p.plate===plates);
+  const acc=inc.filter(p=>p.type==="Accident");
   $("d-prof").innerHTML=`<div class="prof-h"><span class="av">${avatar(d)}</span><div><h2 style="margin:0">${esc(d.name)}</h2><span style="color:var(--muted)">Chauffeur depuis ${d.since} · ${esc(d.tel)}</span><br>
    <label class="photo-btn">Changer la photo<input type="file" accept="image/*" id="p-photo" hidden></label></div></div>
+   <div class="btns" style="margin-bottom:12px">
+     <button class="btn" data-edit="${d.id}">✏️ Modifier</button>
+     <button class="btn ghost" data-rep="${d.id}">👤 Rapport complet</button>
+     <button class="btn warn" data-del="${d.id}">🗑 Supprimer</button></div>
    <div class="stats"><div><b>${d.permis}</b><span>Permis</span></div><div><b>${d.note?String(d.note).replace(".",",")+" / 5":"Nouveau"}</b><span>Note clients</span></div>
-   <div><b>${mine.length}</b><span>Trajets semaine</span></div><div><b>${hrs.toFixed(1).replace(".",",")} h</b><span>Heures conduites</span></div></div>
-   <dl><dt>Camion</dt><dd>${k.plate} · ${k.type}</dd><dt>Permis valable</dt><dd>jusqu’au ${fmtD(d.exp)} ${due(left(d.exp))}</dd></dl>
+   <div><b>${mine.length}</b><span>Trajets</span></div><div><b>${hrs.toFixed(1).replace(".",",")} h</b><span>Heures conduites</span></div>
+   <div><b style="color:${acc.length?"var(--red)":"inherit"}">${acc.length}</b><span>Accidents</span></div>
+   <div><b style="color:${inc.length-acc.length?"var(--amber)":"inherit"}">${inc.length-acc.length}</b><span>Autres problèmes</span></div></div>
+   <dl><dt>Camion</dt><dd>${k.plate} · ${k.type}</dd><dt>Permis valable</dt><dd>jusqu’au ${fmtD(new Date(d.exp+"T00:00:00"))} ${due(left(d.exp))}</dd></dl>
+   <h2>Incidents &amp; antécédents</h2>${inc.length?`<table><thead><tr><th>Date</th><th>Type</th><th>Détail</th></tr></thead><tbody>
+   ${inc.map(p=>`<tr><td>${esc(p.date)}</td><td><span class="tag ${p.type==="Accident"?"bad":"retard"}">${esc(p.type)}</span></td><td>${esc(p.text)}</td></tr>`).join("")}</tbody></table>`
+   :'<p class="empty">Aucun incident signalé : aucun accident, aucun problème.</p>'}
    <h2>Trajets de la semaine</h2>${mine.length?`<table><thead><tr><th>Jour</th><th>Trajet</th><th>Horaire</th><th>Client</th><th>Statut</th></tr></thead><tbody>
-   ${mine.map(t=>`<tr><td>${dayLbl(t.day)}</td><td>${t.from} → ${t.to}</td><td>${fmt(t.s)} – ${fmt(t.e)}</td><td>${esc(t.client)}</td><td><span class="tag ${t.status}">${LABEL[t.status]}</span></td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun trajet : ce chauffeur n’a pas de camion.</p>'}`;
+   ${mine.map(t=>`<tr><td>${dayLbl(t.day)}</td><td>${t.from} → ${t.to}</td><td>${fmt(t.s)} – ${fmt(t.e)}</td><td>${esc(t.client)}</td><td><span class="tag ${t.status}">${LABEL[t.status]}</span></td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun trajet cette semaine.</p>'}`;
   $("p-photo").onchange=e=>readPhoto(e.target.files[0],u=>{d.photo=u;renderDrivers();});
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editDriver(+b.dataset.edit));
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>removeDriver(+b.dataset.del));
+  document.querySelectorAll("[data-rep]").forEach(b=>b.onclick=()=>openDriverReport(+b.dataset.rep));
 }
-$("n-truck").innerHTML='<option value="0">Aucun camion</option>'+trucks.map(k=>`<option value="${k.id}">${k.plate} · ${k.type}</option>`).join("");
-$("d-add").onclick=()=>{$("d-new").style.display="block";$("n-name").focus();};
-$("n-cancel").onclick=()=>{$("d-new").style.display="none";$("d-form").reset();};
+
+// ---------- rapport détaillé d'un chauffeur (trajets + accidents + problèmes) ----------
+function reportHtml(d,r){
+  const st=r.stats||{},kAnd=truckOf(d.truck);
+  const inc=r.incidents||[],tr=r.trips||[];
+  const badge=t=>`<span class="tag ${t==="Accident"?"bad":"retard"}">${esc(t)}</span>`;
+  return `<h2 style="margin-bottom:4px">Rapport chauffeur : ${esc(d.name)}</h2>
+  <p class="sub">${esc(d.tel||"")} · permis ${esc(d.permis||"—")} valable jusqu’au ${d.exp?fmtD(new Date(String(d.exp).slice(0,10)+"T00:00:00")):"—"}${kAnd?" · camion "+kAnd.plate:""}</p>
+  <div class="stats"><div><b>${st.trips||0}</b><span>trajets au total</span></div><div><b>${String(st.hours||0).replace(".",",")} h</b><span>heures de conduite</span></div>
+  <div><b style="color:${(st.accidents||0)?"var(--red)":"inherit"}">${st.accidents||0}</b><span>accidents</span></div>
+  <div><b style="color:${(st.incidents||0)?"var(--amber)":"inherit"}">${st.incidents||0}</b><span>problèmes signalés</span></div>
+  <div><b>${st.open||0}</b><span>non résolus</span></div></div>
+  ${(st.accidents||0)>0?'<p style="color:var(--red);font-weight:600">⚠️ Ce chauffeur a déjà eu au moins un accident : à vérifier avant de l’affecter.</p>':'<p style="color:var(--green)">Aucun accident enregistré.</p>'}
+  <h2>Historique des incidents</h2>${inc.length?`<table><thead><tr><th>Date</th><th>Type</th><th>Camion</th><th>Détail</th><th>État</th></tr></thead><tbody>
+    ${inc.map(i=>`<tr><td>${esc(String(i.date).slice(0,16))}</td><td>${badge(i.type)}</td><td>${esc(i.plate||"—")}</td><td>${esc(i.text)}</td><td>${i.resolved?'<span class="tag ok">résolu</span>':'<span class="tag wait">ouvert</span>'}</td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun incident : ni accident, ni panne signalée.</p>'}
+  <h2>Derniers trajets</h2>${tr.length?`<table><thead><tr><th>Date</th><th>Trajet</th><th>Client</th><th>Statut</th></tr></thead><tbody>
+    ${tr.slice(0,20).map(t=>`<tr><td>${esc(String(t.day).slice(0,10))}</td><td>${esc(t.origin||t.from)} → ${esc(t.dest||t.to)}</td><td>${esc(t.client||"")}</td><td>${esc(LABEL[t.status]||t.status)}</td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun trajet enregistré.</p>'}`;
+}
+async function openDriverReport(id){
+  const d=drivers.find(x=>x.id===id);
+  if(!d){toast("Chauffeur introuvable.");return;}
+  if(Tms.on){
+    try{openModal(reportHtml(d,await Tms.driverReport(id)));return;}
+    catch(err){toast("Rapport indisponible : "+Tms.msg(err));return;}
+  }
+  const k=truckOf(d.truck),mine=trips.filter(t=>t.driver?t.driver===d.id:(k&&t.truck===k.id));
+  const inc=(typeof window.tmsProblems==="function"?window.tmsProblems():[]).filter(p=>k&&p.plate===k.plate);
+  openModal(reportHtml(d,{stats:{trips:mine.length,hours:mine.reduce((s,t)=>s+t.e-t.s,0).toFixed(1),
+    accidents:inc.filter(p=>p.type==="Accident").length,incidents:inc.length,open:inc.length},
+    incidents:inc.map(p=>({date:p.date,type:p.type,plate:p.plate,text:p.text,resolved:0})),
+    trips:mine.map(t=>({day:isoDay(t.day),origin:t.from,dest:t.to,client:t.client,status:t.status}))}));
+}
+
+// ---------- ajouter / modifier un chauffeur ----------
+let editDrvId=0;
+function fillTruckSelect(){
+  $("n-truck").innerHTML='<option value="0">Aucun camion</option>'+trucks.map(k=>`<option value="${k.id}">${k.plate} · ${k.type}</option>`).join("");
+}
+fillTruckSelect();
+function openDriverForm(d){
+  editDrvId=d?d.id:0;
+  $("d-title").textContent=d?"Modifier le chauffeur":"Nouveau chauffeur";
+  $("d-save").textContent=d?"Enregistrer les modifications":"Enregistrer";
+  if(d){
+    $("n-name").value=d.name||"";$("n-tel").value=d.tel||"";$("n-permis").value=d.permis||"C";
+    $("n-exp").value=String(d.exp||"").slice(0,10);$("n-truck").value=String(d.truck||0);
+  }else{$("d-form").reset();$("n-exp").value=addD(365);$("n-truck").value="0";}
+  $("d-new").style.display="block";
+  $("n-name").focus();
+}
+function editDriver(id){const d=drivers.find(x=>x.id===id);if(d)openDriverForm(d);}
+function removeDriver(id){
+  const d=drivers.find(x=>x.id===id);if(!d)return;
+  if(!confirm(`Supprimer définitivement le chauffeur ${d.name} ?\n(ses trajets et incidents sont conservés)`))return;
+  const drop=()=>{const i=drivers.findIndex(x=>x.id===id);if(i>=0)drivers.splice(i,1);
+    selDrv=drivers[0]?drivers[0].id:0;toast("Chauffeur supprimé");renderAll();};
+  if(Tms.on){Tms.deleteDriver(id).then(drop).catch(err=>toast("Refusé : "+Tms.msg(err)));return;}
+  drop();
+}
+$("d-add").onclick=()=>openDriverForm(null);
+$("n-cancel").onclick=()=>{$("d-new").style.display="none";$("d-form").reset();editDrvId=0;};
 $("d-form").onsubmit=e=>{e.preventDefault();
-  const finish=async photo=>{const truck=+$("n-truck").value;
+  const truck=+$("n-truck").value, name=$("n-name").value.trim(), tel=$("n-tel").value.trim();
+  const permis=$("n-permis").value, exp=$("n-exp").value;
+  if(!name||!tel||!exp){toast("Nom, téléphone et date de permis sont obligatoires.");return;}
+  const finish=async photo=>{
+    if(editDrvId){                               // --- modification ---
+      const d=drivers.find(x=>x.id===editDrvId);
+      const payload={name,tel,permis,exp,truck_id:truck||null};
+      if(Tms.on){
+        try{await Tms.updateDriver(editDrvId,payload);}
+        catch(err){toast("Refusé : "+Tms.msg(err));return;}
+      }
+      if(truck){drivers.forEach(x=>{if(x.id!==editDrvId&&x.truck===truck)x.truck=0;});}   // 1 camion = 1 chauffeur
+      Object.assign(d,{name,tel,permis,exp,truck:truck||0});
+      if(photo)d.photo=photo;
+      $("d-new").style.display="none";$("d-form").reset();editDrvId=0;toast("Chauffeur modifié");renderAll();
+      return;
+    }
     if(truck){const o=drivers.find(x=>x.truck===truck);if(o)o.truck=0;}   // un camion = un chauffeur
-    const d={id:Date.now(),name:$("n-name").value.trim(),tel:$("n-tel").value.trim(),permis:$("n-permis").value,exp:$("n-exp").value,note:0,since:new Date().getFullYear(),truck,photo};
+    const d={id:Date.now(),name,tel,permis,exp,note:0,since:new Date().getFullYear(),truck,photo};
     if(Tms.on){
-      try{d.id=(await Tms.createDriver({name:d.name,tel:d.tel,permis:d.permis,exp:d.exp,truckId:truck})).id;}
+      try{d.id=(await Tms.createDriver({name,tel,permis,exp,truckId:truck})).id;}
       catch(err){toast("Refusé : "+Tms.msg(err));return;}
     }
     drivers.push(d);selDrv=d.id;$("d-new").style.display="none";$("d-form").reset();toast("Chauffeur ajouté");renderAll();};
@@ -306,6 +509,8 @@ function renderDash(){
     if(a<30)al.push(["retard",`Assurance expire dans ${a} j : ${k.plate}`]);});
   drivers.forEach(d=>{const l=left(d.exp);if(l<60)al.push([l<0?"bad":"retard",`Permis de ${esc(d.name)} : ${l<0?"expiré":"expire dans "+l+" j"}`]);});
   invoices.filter(i=>!i.paid&&i.due<0).forEach(i=>al.push(["bad",`Facture ${i.n} en retard (${esc(i.client)})`]));
+  orders.forEach(o=>{const l=dlLeft(o);
+    if(l!==null&&l<=1)al.push([l<0?"bad":"retard",`Commande ${esc(o.client)} (${esc(o.from)} → ${esc(o.to)}) : ${l<0?"délai dépassé":"à livrer dans "+l+" j"}`]);});
   trips.filter(t=>t.status==="retard").forEach(t=>al.push(["retard",`Retard : ${t.from} → ${t.to} (${truckOf(t.truck).plate})`]));
   $("d-alerts").innerHTML=al.length?al.map(([c,t])=>`<div class="alert"><span class="tag ${c}">${c==="bad"?"Urgent":"À suivre"}</span><span>${t}</span></div>`).join(""):'<p class="empty">Aucune alerte.</p>';
   $("d-today").innerHTML=today.sort((a,b)=>a.s-b.s).map(t=>`<tr><td>${fmt(t.s)}</td><td>${t.from} → ${t.to}</td><td>${esc(t.client)}</td><td>${truckOf(t.truck).plate} · ${esc(driverOf(truckOf(t.truck)).name)}</td><td><span class="tag ${t.status}">${LABEL[t.status]}</span></td></tr>`).join("");
@@ -369,10 +574,25 @@ function drawing(kind){
   ${kind==="frigo"?`<text x="${x+w/2}" y="${y+31}" text-anchor="middle" font-size="24" fill="#2B7FA8">❄</text>`:""}
   ${[x+14,x+34,c+18].map(cx=>`<circle cx="${cx}" cy="65" r="9" fill="#1C2B36" stroke="#fff" stroke-width="3"/>`).join("")}</svg>`;
 }
+// catalogue des types de la flotte : photo réelle + tonnage
+const TYPES_FLOTTE=[
+ {id:"fourgon",name:"Fourgon",tonnage:3.5,volume:20,img:"img/type-fourgon.jpg",desc:"Livraisons urbaines, colis et palettes (hayon)"},
+ {id:"porteur",name:"Porteur",tonnage:12,volume:42,img:"img/type-porteur.jpg",desc:"Caisse fermée 2 essieux, tournées régionales"},
+ {id:"semi",name:"Semi-remorque",tonnage:24,volume:90,img:"img/type-semi.jpg",desc:"Tautliner bâché, longue distance"},
+ {id:"frigo",name:"Frigorifique",tonnage:24,volume:80,img:"img/type-frigo.jpg",desc:"Caisse isotherme, produits frais et congelés"},
+ {id:"plateau",name:"Plateau",tonnage:20,volume:0,img:"img/type-plateau.jpg",desc:"Chargement à plat, engins et matériaux longs"},
+ {id:"citerne",name:"Citerne",tonnage:30,volume:32,img:"img/type-citerne.jpg",desc:"Liquides et carburants, citerne inox"},
+ {id:"benne",name:"Benne",tonnage:26,volume:18,img:"img/type-benne.jpg",desc:"Vrac, chantier, sable et gravats"},
+ {id:"porte-engin",name:"Porte-engin",tonnage:35,volume:0,img:"img/type-porte-engin.jpg",desc:"Semi surbaissée pour engins de chantier"}];
+const TYPE_ALIAS={semi:"semi",porteur:"porteur",frigo:"frigo",fourgon:"fourgon",plateau:"plateau",citerne:"citerne",benne:"benne",porte:"porte-engin"};
+function fleetTypeOf(type){
+  const w=String(type||"").trim().split(" ")[0].toLowerCase();
+  const id=TYPE_ALIAS[w]||TYPE_ALIAS[String(type||"").toLowerCase()]||"porteur";
+  return TYPES_FLOTTE.find(t=>t.id===id)||TYPES_FLOTTE[1];
+}
 function vehicle(type){
-  const kind=type.split(" ")[0].toLowerCase();
-  const k=["semi","porteur","frigo","fourgon"].includes(kind)?kind:"porteur";
-  return `<div class="vimg">${drawing(k)}<img src="img/${k}.jpg" alt="${type}" onerror="this.remove()"></div>`;
+  const t=fleetTypeOf(type);
+  return `<div class="vimg"><img src="${t.img}" alt="${esc(type)}" loading="lazy" onerror="this.remove()"></div>`;
 }
 
 // ============ PANNEAU COMMANDES (afficher / masquer) ============

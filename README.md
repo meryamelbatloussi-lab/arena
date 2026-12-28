@@ -37,10 +37,10 @@ Le mot de passe initial se change avec `ADMIN_PASSWORD=...` **avant** le premier
 ## 2. Ce que fait l'application
 
 - **Tableau de bord** : trajets du jour, camions en route, retards, CA encaissé, alertes, graphiques.
-- **Planning hebdomadaire** : grille camions × jours (lundi → dimanche), affectation d'une commande avec calcul automatique du créneau libre (6 h 30 → 22 h), changement de statut (planifié / en route / retard / livré).
-- **Commandes** : création (distance et durée estimées), liste des trajets de la semaine.
-- **Flotte** : 4 camions, entretien et assurance avec alerte à J-30, ajout de véhicule.
-- **Chauffeurs** : fiche, permis, note, trajets et heures de la semaine, ajout de chauffeur (un camion = un chauffeur).
+- **Planning hebdomadaire** : grille camions × jours (lundi → dimanche), affectation d'une commande (**camion + chauffeur + jour**) avec calcul automatique du créneau libre (6 h 30 → 22 h) et **contrôle du délai de livraison**, changement de statut (planifié / en route / retard / livré).
+- **Commandes** : création avec **villes assistées (129 villes)** et **délai de livraison**, distance et durée estimées, liste des trajets de la semaine.
+- **Flotte** : 4 camions, **catalogue de 8 types avec photo et tonnage**, entretien et assurance avec alerte à J-30, ajout de véhicule.
+- **Chauffeurs** : fiche, permis, note, trajets et heures de la semaine, **modification**, **suppression** et **rapport détaillé** (accidents, incidents, heures) ; un camion = un chauffeur.
 - **GPS temps réel** : carte Leaflet, dernière position connue, diffusion des points par WebSocket.
 - **Facturation** : TVA paramétrable, numérotation `FAC-AAAA-NNN`, paiement, retards.
 - **Alertes & rapports** : signalement d'incident, résolution, rapport par commande (téléchargement / impression PDF).
@@ -90,6 +90,7 @@ Pour tester l'API sans quitter l'éditeur : ouvrir `tests/api.http`, cliquer sur
 │       └── test_single_file.py  # démarre tms-single.py et teste l'API + les pages
 ├── frontend/
 │   ├── index.html           # structure + styles
+│   ├── img/type-*.jpg       # 8 photos des types de flotte (embarquées dans tms-single.py)
 │   └── js/
 │       ├── api.js           # couche réseau : mode API ou mode démo
 │       ├── app.js           # données + rendu (planning, flotte, factures…)
@@ -108,7 +109,8 @@ Pour tester l'API sans quitter l'éditeur : ouvrir `tests/api.http`, cliquer sur
 ├── tests/
 │   ├── ui-smoke.js          # test navigateur du frontend (jsdom)
 │   └── api.http             # requêtes prêtes pour l'extension REST Client
-├── tms-single.py            # ⭐ toute l'application en 1 fichier (généré, à livrer)
+├── tms-single.py            # ⭐ toute l'application en 1 fichier (généré, à livrer, ~384 Ko)
+├── DOC-MODIFICATIONS.md     # notice des nouveautés 2.1 (chauffeurs, délais, villes, flotte)
 ├── run.bat                  # démarrage Windows (double-clic)
 ├── run.command              # démarrage macOS (double-clic)
 ├── requirements.txt
@@ -269,5 +271,5 @@ Le fichier est **généré** : on modifie `backend/main.py` ou `frontend/`, puis
 pytest backend/tests/test_single_file.py -q     # vérifie que le fichier fonctionne
 ```
 
-`build_single.py` encode le frontend (base64) et l'injecte dans
-`scripts/single_template.py`, puis écrit `tms-single.py` (≈ 205 Ko).
+`build_single.py` encode le frontend **et les photos** (base64) puis les injecte dans
+`scripts/single_template.py`, et écrit `tms-single.py` (≈ 384 Ko). Rien d'autre à installer.

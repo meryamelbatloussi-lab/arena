@@ -23,6 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       win.AbortController = AbortController;
       win.WebSocket = class { constructor() { this.readyState = 3; } send() {} close() {} };
       win.HTMLCanvasElement.prototype.getContext = () => null;
+      win.confirm = () => true;                  // jsdom n'implémente pas confirm()
     },
   });
   const win = dom.window;
@@ -55,6 +56,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const before = st().orders;
   win.document.getElementById("f-client").value = "Client Test UI";
   win.document.getElementById("f-load").value = "4 palettes";
+  const TODAY_ISO = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  say("villes proposées       :", ev("CITY_NAMES.length"), "| durée auto (h) :", win.document.getElementById("f-dur").value,
+      "| délai par défaut :", win.document.getElementById("f-delai").value);
+  win.document.getElementById("f-delai").value = TODAY_ISO;      // à livrer aujourd'hui
   win.document.getElementById("o-form").dispatchEvent(new win.Event("submit", { cancelable: true }));
   await sleep(500);
   D = st();
@@ -116,6 +121,53 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   win.document.getElementById("al-form").dispatchEvent(new win.Event("submit", { cancelable: true }));
   await sleep(500);
   say("alerte ajoutée         :", win.document.querySelectorAll("#al-list .alert").length >= alBefore);
+
+  // --- délai de livraison : une commande hors délai ne peut pas être planifiée après ---
+  win.go("planning");
+  const oWait = JSON.parse(ev("JSON.stringify(orders.filter(o=>o.deadline).sort((a,b)=>String(a.deadline).localeCompare(String(b.deadline)))[0]||null)"));
+  if (oWait) {
+    const drvSel2 = win.document.getElementById("drv-" + oWait.id);
+    say("chauffeur proposé      :", drvSel2 ? drvSel2.options[drvSel2.selectedIndex].text.split(" · ")[0] : "—",
+        "| délai commande :", oWait.deadline);
+    const beforeT = st().trips;
+    await win.assign(oWait.id);
+    await sleep(300);
+    say("délai dépassé refusé   :", st().trips === beforeT, "| message =", win.document.getElementById("toast").textContent);
+  }
+
+  // --- chauffeur : création, modification, suppression + rapport ---
+  win.go("chauffeurs");
+  win.document.getElementById("d-add").click();
+  win.document.getElementById("n-name").value = "Chauffeur Test";
+  win.document.getElementById("n-tel").value = "06 11 22 33 44";
+  win.document.getElementById("n-exp").value = "2030-01-01";
+  win.document.getElementById("d-form").dispatchEvent(new win.Event("submit", { cancelable: true }));
+  await sleep(600);
+  const newDrv = JSON.parse(ev("JSON.stringify(drivers.find(d=>d.name==='Chauffeur Test')||null)"));
+  say("chauffeur créé         :", !!newDrv, newDrv ? "id=" + newDrv.id : "");
+  if (newDrv) {
+    win.editDriver(newDrv.id);
+    win.document.getElementById("n-name").value = "Chauffeur Test Modifié";
+    win.document.getElementById("d-form").dispatchEvent(new win.Event("submit", { cancelable: true }));
+    await sleep(600);
+    const renamed = JSON.parse(ev(`JSON.stringify(drivers.find(d=>d.id===${newDrv.id})||null)`));
+    say("chauffeur modifié      :", renamed ? renamed.name : "absent");
+    await win.openDriverReport(newDrv.id);
+    await sleep(400);
+    const modal = win.document.getElementById("modal");
+    say("rapport chauffeur      :", !modal.classList.contains("hide"),
+        "| contient accidents =", /accidents/i.test(win.document.getElementById("modal-body").textContent));
+    win.closeModal();
+    win.removeDriver(newDrv.id);
+    await sleep(600);
+    say("chauffeur supprimé     :", ev(`!drivers.some(d=>d.id===${newDrv.id})`));
+  }
+
+  // --- catalogue des types de flotte (photos + tonnage) ---
+  win.go("flotte");
+  const cards = win.document.querySelectorAll("#f-types .tcard");
+  say("types de flotte        :", cards.length, "| ex. tonnage :",
+      cards.length ? cards[0].textContent.match(/[\d,.]+ t/)?.[0] + " / " + cards[0].querySelector("img")?.getAttribute("src") : "—");
 
   // --- rapports ---
   win.go("rapports");

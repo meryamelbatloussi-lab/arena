@@ -59,6 +59,23 @@ STAFF_ROLES = ("admin", "dispatcher")
 ALL_ROLES = ("admin", "dispatcher", "chauffeur")
 
 
+# colonnes ajoutees apres la premiere version : on complete les bases existantes
+MIGRATIONS = [("orders", "deadline", "TEXT"), ("trips", "driver_id", "INTEGER"),
+              ("incidents", "driver_id", "INTEGER")]
+
+
+def migrate():
+    c = db()
+    try:
+        for table, col, typ in MIGRATIONS:
+            cols = {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
+            if col not in cols:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+        c.commit()
+    finally:
+        c.close()
+
+
 def db():
     c = sqlite3.connect(DB, check_same_thread=False)
     c.row_factory = sqlite3.Row
@@ -120,10 +137,10 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE, pw TEXT, role TEXT, name TEXT, driver_id INTEGER);
 CREATE TABLE IF NOT EXISTS trucks(id INTEGER PRIMARY KEY, plate TEXT UNIQUE NOT NULL, type TEXT, km INTEGER DEFAULT 0, service TEXT, ins TEXT, photo TEXT);
 CREATE TABLE IF NOT EXISTS drivers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, tel TEXT, permis TEXT, exp TEXT, note REAL DEFAULT 0, since INTEGER, truck_id INTEGER REFERENCES trucks(id), photo TEXT);
-CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, client TEXT NOT NULL, origin TEXT, dest TEXT, load TEXT, dur REAL DEFAULT 2, status TEXT DEFAULT 'a_affecter');
-CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, order_id INTEGER, truck_id INTEGER REFERENCES trucks(id), day TEXT, origin TEXT, dest TEXT, s REAL, e REAL, status TEXT DEFAULT 'planifie', client TEXT, load TEXT);
+CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, client TEXT NOT NULL, origin TEXT, dest TEXT, load TEXT, dur REAL DEFAULT 2, status TEXT DEFAULT 'a_affecter', deadline TEXT);
+CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, order_id INTEGER, truck_id INTEGER REFERENCES trucks(id), driver_id INTEGER, day TEXT, origin TEXT, dest TEXT, s REAL, e REAL, status TEXT DEFAULT 'planifie', client TEXT, load TEXT);
 CREATE TABLE IF NOT EXISTS invoices(n TEXT PRIMARY KEY, client TEXT, type TEXT, amt REAL, date TEXT, due TEXT, paid INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, truck_id INTEGER, type TEXT, text TEXT, date TEXT, resolved INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, truck_id INTEGER, driver_id INTEGER, type TEXT, text TEXT, date TEXT, resolved INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS positions(id INTEGER PRIMARY KEY, truck_id INTEGER, lat REAL, lng REAL, speed REAL, ts TEXT);
 CREATE INDEX IF NOT EXISTS ix_pos ON positions(truck_id, ts);
 CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
@@ -139,6 +156,12 @@ def init_db():
     c = db()
     try:
         c.executescript(SCHEMA)
+        c.commit()
+    finally:
+        c.close()
+    migrate()
+    c = db()
+    try:
         if not c.execute("SELECT 1 FROM users").fetchone():
             pw = os.getenv("ADMIN_PASSWORD", "atlas2026")
             c.execute("INSERT INTO users(email,pw,role,name) VALUES(?,?,?,?)",
@@ -166,7 +189,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="TMS API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="TMS API", version="2.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS", "*").split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -200,11 +223,23 @@ class OrderIn(BaseModel):
     dest: str
     load: str
     dur: float = 2
+    deadline: Optional[str] = None        # date ISO : à livrer avant
 
 
 class Assign(BaseModel):
     truck_id: int
     day: str
+    driver_id: Optional[int] = None       # par défaut le chauffeur du camion
+
+
+class DriverUpdate(BaseModel):
+    name: Optional[str] = None
+    tel: Optional[str] = None
+    permis: Optional[str] = None
+    exp: Optional[str] = None
+    since: Optional[int] = None
+    note: Optional[float] = Field(default=None, ge=0, le=5)
+    truck_id: Optional[int] = None
 
 
 class StatusIn(BaseModel):
@@ -222,6 +257,7 @@ class IncidentIn(BaseModel):
     truck_id: int
     type: str
     text: str
+    driver_id: Optional[int] = None       # par défaut le chauffeur du camion
 
 
 class GpsIn(BaseModel):
@@ -287,6 +323,57 @@ def add_driver(b: DriverIn, u=Depends(STAFF)):
                     (b.name, b.tel, b.permis, b.exp, dt.date.today().year, b.truck_id), commit=True)}
 
 
+@app.put("/api/drivers/{did}")
+def update_driver(did: int, b: DriverUpdate, u=Depends(STAFF)):
+    if not q("SELECT 1 FROM drivers WHERE id=?", (did,), one=True):
+        raise HTTPException(404, "Chauffeur introuvable")
+    data = {k: v for k, v in b.model_dump().items() if v is not None}
+    if "truck_id" in data:
+        if data["truck_id"]:
+            if not q("SELECT 1 FROM trucks WHERE id=?", (data["truck_id"],), one=True):
+                raise HTTPException(404, "Camion introuvable")
+            q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (data["truck_id"],), commit=True)
+        else:
+            data["truck_id"] = None
+    if data:
+        sets = ", ".join(f"{k}=?" for k in data)
+        q(f"UPDATE drivers SET {sets} WHERE id=?", (*data.values(), did), commit=True)
+    return {"ok": True}
+
+
+@app.delete("/api/drivers/{did}")
+def delete_driver(did: int, u=Depends(STAFF)):
+    if not q("SELECT 1 FROM drivers WHERE id=?", (did,), one=True):
+        raise HTTPException(404, "Chauffeur introuvable")
+    q("UPDATE trips SET driver_id=NULL WHERE driver_id=?", (did,), commit=True)
+    q("UPDATE incidents SET driver_id=NULL WHERE driver_id=?", (did,), commit=True)
+    q("UPDATE users SET driver_id=NULL WHERE driver_id=?", (did,), commit=True)
+    q("DELETE FROM drivers WHERE id=?", (did,), commit=True)
+    return {"ok": True}
+
+
+@app.get("/api/drivers/{did}/report")
+def driver_report(did: int, u=Depends(ANY)):
+    """Rapport d'un chauffeur : trajets, heures, incidents, accidents."""
+    if u["role"] == "chauffeur" and u.get("driver_id") != did:
+        raise HTTPException(403, "Ce rapport n'est pas le vôtre")
+    drv = q("SELECT * FROM drivers WHERE id=?", (did,), one=True)
+    if not drv:
+        raise HTTPException(404, "Chauffeur introuvable")
+    inc = q("SELECT i.*, k.plate FROM incidents i LEFT JOIN trucks k ON k.id=i.truck_id "
+            "WHERE i.driver_id=? ORDER BY i.date DESC", (did,))
+    if drv["truck_id"]:
+        inc += q("SELECT i.*, k.plate FROM incidents i JOIN trucks k ON k.id=i.truck_id "
+                 "WHERE i.driver_id IS NULL AND i.truck_id=? ORDER BY i.date DESC", (drv["truck_id"],))
+    trips_d = q("SELECT * FROM trips WHERE driver_id=? ORDER BY day DESC, s DESC", (did,))
+    hours = sum((t["e"] or 0) - (t["s"] or 0) for t in trips_d)
+    accidents = [i for i in inc if i["type"] == "Accident"]
+    return {"driver": drv, "incidents": inc,
+            "stats": {"trips": len(trips_d), "hours": round(hours, 1),
+                      "incidents": len(inc), "accidents": len(accidents),
+                      "open": len([i for i in inc if not i["resolved"]])}}
+
+
 # ---------- commandes, planning ----------
 @app.get("/api/orders")
 def orders(u=Depends(STAFF)):
@@ -295,8 +382,10 @@ def orders(u=Depends(STAFF)):
 
 @app.post("/api/orders", status_code=201)
 def add_order(b: OrderIn, u=Depends(STAFF)):
-    return {"id": q("INSERT INTO orders(client,origin,dest,load,dur) VALUES(?,?,?,?,?)",
-                    (b.client, b.origin, b.dest, b.load, b.dur), commit=True)}
+    if b.deadline:
+        dt.date.fromisoformat(b.deadline)                      # 422 si la date est invalide
+    return {"id": q("INSERT INTO orders(client,origin,dest,load,dur,deadline) VALUES(?,?,?,?,?,?)",
+                    (b.client, b.origin, b.dest, b.load, b.dur, b.deadline), commit=True)}
 
 
 @app.post("/api/orders/{oid}/assign", status_code=201)
@@ -308,15 +397,25 @@ def assign(oid: int, b: Assign, u=Depends(STAFF)):
         raise HTTPException(404, "Camion introuvable")
     if b.day < d(0):
         raise HTTPException(422, "On ne planifie pas dans le passé")
+    if o["deadline"] and b.day > o["deadline"]:
+        raise HTTPException(422, f"Délai dépassé : la commande doit être livrée avant le {o['deadline']}")
+    driver_id = b.driver_id
+    if driver_id is None:                       # par défaut : le chauffeur du camion
+        own = q("SELECT id FROM drivers WHERE truck_id=?", (b.truck_id,), one=True)
+        driver_id = own["id"] if own else None
+    elif not q("SELECT 1 FROM drivers WHERE id=?", (driver_id,), one=True):
+        raise HTTPException(404, "Chauffeur introuvable")
     last = q("SELECT MAX(e) m FROM trips WHERE truck_id=? AND day=?", (b.truck_id, b.day), one=True)["m"]
     s = max(6.5, (last + .5) if last else 6.5)
     e = s + o["dur"]
     if e > 22:
         raise HTTPException(409, "Pas de créneau libre ce jour-là pour ce camion")
-    tid = q("INSERT INTO trips(order_id,truck_id,day,origin,dest,s,e,client,load) VALUES(?,?,?,?,?,?,?,?,?)",
-            (oid, b.truck_id, b.day, o["origin"], o["dest"], s, e, o["client"], o["load"]), commit=True)
+    tid = q("INSERT INTO trips(order_id,truck_id,driver_id,day,origin,dest,s,e,client,load) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (oid, b.truck_id, driver_id, b.day, o["origin"], o["dest"], s, e, o["client"], o["load"]),
+            commit=True)
     q("UPDATE orders SET status='affectee' WHERE id=?", (oid,), commit=True)
-    return {"trip_id": tid, "s": s, "e": e}
+    return {"trip_id": tid, "s": s, "e": e, "driver_id": driver_id}
 
 
 @app.get("/api/trips")
@@ -370,9 +469,14 @@ def pay(n: str, u=Depends(STAFF)):
 # ---------- incidents et alertes ----------
 @app.post("/api/incidents", status_code=201)
 def add_incident(b: IncidentIn, u=Depends(ANY)):
-    return {"id": q("INSERT INTO incidents(truck_id,type,text,date) VALUES(?,?,?,?)",
-                    (b.truck_id, b.type, b.text,
-                     dt.datetime.now().isoformat(timespec="minutes")), commit=True)}
+    driver_id = b.driver_id
+    if driver_id is None:                       # par défaut : le chauffeur du camion
+        own = q("SELECT id FROM drivers WHERE truck_id=?", (b.truck_id,), one=True)
+        driver_id = own["id"] if own else None
+    return {"id": q("INSERT INTO incidents(truck_id,driver_id,type,text,date) VALUES(?,?,?,?,?)",
+                    (b.truck_id, driver_id, b.type, b.text,
+                     dt.datetime.now().isoformat(timespec="minutes")), commit=True),
+            "driver_id": driver_id}
 
 
 @app.get("/api/incidents")
@@ -401,6 +505,10 @@ def alerts(u=Depends(STAFF)):
             out.append({"urgent": n < 0, "text": f"Permis de {x['name']} : {'expiré' if n < 0 else f'expire dans {n} j'}"})
     for i in q("SELECT * FROM invoices WHERE paid=0 AND due<?", (d(0),)):
         out.append({"urgent": True, "text": f"Facture {i['n']} en retard ({i['client']})"})
+    for o in q("SELECT * FROM orders WHERE status='a_affecter' AND deadline IS NOT NULL AND deadline<?",
+               (d(0),)):
+        out.append({"urgent": True,
+                    "text": f"Commande {o['client']} : délai dépassé (à livrer avant le {o['deadline']})"})
     for t in q("SELECT t.*, k.plate FROM trips t JOIN trucks k ON k.id=t.truck_id WHERE t.status='retard'"):
         out.append({"urgent": False, "text": f"Retard : {t['origin']} → {t['dest']} ({t['plate']})"})
     for i in q("SELECT i.*, k.plate FROM incidents i JOIN trucks k ON k.id=i.truck_id WHERE resolved=0"):

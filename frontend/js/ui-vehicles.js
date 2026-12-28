@@ -8,20 +8,32 @@ document.querySelector("#p-flotte .head").insertAdjacentHTML("afterend",`
 <div style="margin-bottom:14px"><button class="btn" id="v-add">+ Nouveau véhicule</button></div>
 <div class="box" id="v-new" style="display:none"><h2>Nouveau véhicule</h2><form class="fgrid" id="v-form">
 <label>Immatriculation<input id="v-plate" required placeholder="11111-A-1"></label>
-<label>Type<select id="v-type"><option>Semi 24 t</option><option>Porteur 12 t</option><option>Frigo 8 t</option><option>Fourgon 3 t</option></select></label>
+<label>Type<select id="v-type"></select></label>
 <label>Kilométrage<input id="v-km" type="number" min="0" required></label>
 <label>Prochain entretien<input id="v-service" type="date" required></label>
 <label>Assurance jusqu’au<input id="v-ins" type="date" required></label>
 <label>Chauffeur<select id="v-driver"></select></label>
 <label>Photo<input id="v-photo" type="file" accept="image/*"></label>
 <div style="display:flex;align-items:end"><button class="btn" type="submit">Enregistrer</button></div></form></div>`);
+// le catalogue des types (tonnage + photo) alimente la liste déroulante
+function fillTypes(sel){
+  const cur=sel||"";
+  $("v-type").innerHTML=TYPES_FLOTTE.map(t=>`<option value="${t.id}">${t.name} · ${t.tonnage} t</option>`).join("");
+  if(cur)$("v-type").value=cur;
+}
+window.newVehicleOfType=id=>{                       // appelé depuis les cartes du catalogue
+  $("v-new").style.display="block";fillTypes(id);
+  $("v-plate").focus();$("v-plate").scrollIntoView({behavior:"smooth",block:"center"});};
 $("v-add").onclick=()=>{const b=$("v-new"),open=b.style.display==="none";b.style.display=open?"block":"none";
+  fillTypes();
   $("v-driver").innerHTML='<option value="0">Aucun</option>'+drivers.filter(d=>!d.truck).map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("");};
 $("v-form").onsubmit=e=>{e.preventDefault();
   const plate=$("v-plate").value.trim();
   if(trucks.some(k=>k.plate===plate)){toast("Cette immatriculation existe déjà.");return;}
   const save=async photo=>{
-    const v={id:Math.max(...trucks.map(k=>k.id))+1,plate:esc(plate),type:$("v-type").value,km:+$("v-km").value,service:$("v-service").value,ins:$("v-ins").value,driver:+$("v-driver").value,photo};
+    const cat=TYPES_FLOTTE.find(t=>t.id===$("v-type").value)||TYPES_FLOTTE[1];
+    const typeLabel=cat.name+" "+String(cat.tonnage).replace(".",",")+" t";
+    const v={id:Math.max(...trucks.map(k=>k.id))+1,plate:esc(plate),type:typeLabel,km:+$("v-km").value,service:$("v-service").value,ins:$("v-ins").value,driver:+$("v-driver").value,photo};
     if(Tms.on){
       try{v.id=(await Tms.createTruck({plate,type:v.type,km:v.km,service:v.service,ins:v.ins,driverId:v.driver})).id;}
       catch(err){toast("Refusé : "+Tms.msg(err));return;}
@@ -34,6 +46,7 @@ $("v-form").onsubmit=e=>{e.preventDefault();
 const baseFleet=renderFleet;
 renderFleet=()=>{baseFleet();document.querySelectorAll("#f-cards .vcard").forEach((c,i)=>{
   if(trucks[i].photo){const img=c.querySelector("img");img.onerror=null;img.src=trucks[i].photo;}});};
+fillTypes();
 load().forEach(addTruck);
 
 // ===================== 2) ITINÉRAIRE LE PLUS COURT =====================

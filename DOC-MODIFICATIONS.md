@@ -1,0 +1,172 @@
+# TMS — Documentation des modifications (version 2.1)
+
+> Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
+> Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
+
+---
+
+## 0. Résumé
+
+| # | Demande | Ce qui a été fait |
+|---|---|---|
+| 1 | Pouvoir **supprimer un chauffeur** et **modifier ses données** ; à l'affectation d'un camion, voir **qui conduit** et son **rapport** (accidents, problèmes passés) | Boutons **✏️ Modifier** / **🗑 Supprimer** sur la fiche chauffeur ; sélecteur de **chauffeur** dans le panneau du planning + bouton **👤** qui ouvre le **rapport du chauffeur** (trajets, heures, accidents, problèmes) |
+| 2 | **Tous les types de flotte**, avec **photos réelles** et **tonnage** | Page **Flotte → Types de véhicules** : 8 types avec photo et tonnage (3,5 t → 35 t) ; le type choisi alimente la fiche du véhicule |
+| 3 | **Toutes les villes** de la carte dans les commandes + un **délai** par commande pour savoir quand l'affecter au planning | **129 villes** (Maroc complet + hubs étrangers) en saisie assistée (suggestions, ville libre possible) ; champ **« À livrer avant le »** sur chaque commande, contrôlé à l'affectation + alertes |
+| 4 | **Ne rien changer d'autre** ; livrer la **doc** + la méthode de compilation | Aucune autre fonction modifiée ; ce document + section 6 « Comment reconstruire » |
+
+---
+
+## 1. Chauffeurs : modifier, supprimer, rapport
+
+**Où :** menu **Chauffeurs** → cliquez un chauffeur dans la liste de gauche.
+
+- **✏️ Modifier** : ouvre le formulaire pré-rempli (nom, téléphone, permis, validité, camion). « Enregistrer les modifications » met à jour le chauffeur (et libère l'ancien camion si vous en changez).
+- **🗑 Supprimer** : demande une confirmation, puis supprime le chauffeur. Ses **trajets et incidents sont conservés** (ils restent dans l'historique, sans chauffeur rattaché).
+- **👤 Rapport complet** : fenêtre avec :
+  - nombre de trajets et d'heures de conduite,
+  - **nombre d'accidents** (en rouge si > 0) et de problèmes signalés,
+  - la liste datée des incidents (type, camion, détail, résolu ou non),
+  - les derniers trajets.
+- La fiche affiche aussi un bloc **« Incidents & antécédents »** avec le compteur **Accidents** et **Autres problèmes**.
+
+**À l'affectation (planning)** : chaque commande à affecter a maintenant 4 contrôles :
+
+```
+[ Camion ▾ ] [ Chauffeur ▾ ] [ 👤 ]     ← le chauffeur proposé est celui du camion choisi
+[ Jour ▾ ]   [ Affecter ]
+```
+
+Le bouton **👤** ouvre le rapport du chauffeur sélectionné **avant** de valider : vous voyez tout de suite s'il a déjà eu un accident.
+Le chauffeur choisi est **enregistré sur le trajet** (visible dans « Détail du trajet » et dans le rapport).
+
+**API ajoutée :**
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| `PUT` | `/api/drivers/{id}` | modifier (nom, tél, permis, exp, note, camion) |
+| `DELETE` | `/api/drivers/{id}` | supprimer |
+| `GET` | `/api/drivers/{id}/report` | rapport (stats + incidents + trajets) |
+
+Les incidents (`POST /api/incidents`) acceptent `driver_id` ; par défaut c'est le chauffeur du camion.
+
+---
+
+## 2. Types de flotte (photos + tonnage)
+
+**Où :** menu **Flotte** → bloc **« Types de véhicules »**.
+
+| Type | Tonnage | Volume | Usage |
+|---|---|---|---|
+| Fourgon | 3,5 t | 20 m³ | livraisons urbaines, colis (hayon) |
+| Porteur | 12 t | 42 m³ | caisse fermée, tournées régionales |
+| Semi-remorque | 24 t | 90 m³ | tautliner bâché, longue distance |
+| Frigorifique | 24 t | 80 m³ | produits frais / congelés |
+| Plateau | 20 t | — | engins, matériaux longs |
+| Citerne | 30 t | 32 m³ | liquides et carburants |
+| Benne | 26 t | 18 m³ | vrac, chantier |
+| Porte-engin | 35 t | — | semi surbaissée pour engins |
+
+- Chaque carte a une **photo** (embarquée dans le fichier unique, rien à télécharger) et son **tonnage**.
+- Le bouton **« Ajouter ce type »** ouvre directement le formulaire véhicule avec le bon type.
+- Les camions existants affichent leur photo et leur charge utile (ex. « Semi 24 t → 24 t »).
+- Le type enregistré reprend le nom + le tonnage (`Semi-remorque 24 t`), donc les rapports restent lisibles.
+
+---
+
+## 3. Commandes : toutes les villes + délai de livraison
+
+**Où :** menu **Commandes** → « Nouvelle commande ».
+
+- **Départ / Arrivée** : champs avec **suggestions** sur **129 villes** (tout le Maroc : Agadir, Casablanca, Rabat, Fès, Marrakech, Tanger, Oujda, Dakhla… + hubs étrangers : Algésiras, Madrid, Paris, Nouakchott, Dakar, Alger, Tunis).
+  - Une ville connue → **distance et durée calculées automatiquement** (la durée proposée reste modifiable).
+  - Une ville **hors liste** → vous pouvez la taper librement et saisir la durée à la main (l'application reste utilisable partout dans le monde).
+- **« À livrer avant le »** (délai) : obligatoire, propose par défaut **aujourd'hui + 2 jours**.
+- La liste des commandes a une colonne **Délai de livraison** : `⏰ 27/12/2026 · reste 2 j`, en rouge si dépassé.
+
+**Règle de planification :** une commande **ne peut pas être affectée à un jour postérieur à son délai**.
+Si vous essayez, l'application refuse : *« Délai dépassé : livraison prévue avant le 27/12/2026. »* (le serveur applique la même règle : code 422, impossible de contourner).
+Les commandes encore non affectées dont le délai est passé remontent en **alerte rouge** (tableau de bord + page Alertes) et le panneau du planning les affiche en haut (tri par urgence).
+
+**API :**
+
+| Champ | Où |
+|---|---|
+| `deadline` (`AAAA-MM-JJ`) | `POST /api/orders`, renvoyé par `GET /api/orders` |
+| `driver_id` | `POST /api/orders/{id}/assign`, renvoyé par `GET /api/trips` |
+
+---
+
+## 4. Base de données
+
+Trois colonnes ajoutées : `orders.deadline`, `trips.driver_id`, `incidents.driver_id`.
+
+**Aucune manipulation de votre part** : au démarrage, l'application **met à jour automatiquement** une base existante (`ALTER TABLE` si la colonne manque). Vos données actuelles sont conservées.
+
+---
+
+## 5. Ce qui n'a pas changé
+
+Aucune autre fonction n'a été touchée : tableau de bord, planning (créneaux 6 h 30 → 22 h), GPS, facturation / TVA, alertes, rapports PDF, paramètres, sauvegardes — fonctionnement identique.
+
+---
+
+## 6. Comment lancer et « compiler »
+
+### a) Lancer le fichier unique (rien à installer)
+
+```bat
+cd D:\TMS
+python tms-single.py
+```
+→ ouvre <http://127.0.0.1:8000> — compte **youssef@atlas.ma / atlas2026**.
+
+Options : `--port 9000`, `--db "D:/mes données/tms.db"`, `--no-browser`.
+
+### b) « Compiler » = reconstruire `tms-single.py`
+
+Le fichier unique est **généré** à partir de `backend/main.py` + `frontend/` (le frontend et les photos y sont encodés en base64).
+Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
+
+```bat
+.venv\Scripts\python scripts\build_single.py
+```
+```bash
+# macOS / Linux
+.venv/bin/python scripts/build_single.py
+```
+
+Résultat : `tms-single.py` (≈ 384 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+
+> Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
+
+### c) Vérifier que tout fonctionne
+
+```bat
+.venv\Scripts\python -m pytest -q          :: 4 tests (API FastAPI + fichier unique)
+```
+
+---
+
+## 7. Fichiers touchés par cette version
+
+| Fichier | Changement |
+|---|---|
+| `frontend/js/app.js` | villes (129), délai, chauffeur à l'affectation, rapport chauffeur, modifier/supprimer, catalogue flotte |
+| `frontend/index.html` | formulaire commande (villes + durée + délai), bloc types de flotte, fenêtre modale, styles |
+| `frontend/js/api.js` | nouvelles routes (drivers PUT/DELETE/report), `deadline`, `driver_id` |
+| `frontend/js/ui-reports.js` | chauffeur concerné dans un incident, alertes de délai |
+| `frontend/js/ui-vehicles.js` | liste des types issue du catalogue (tonnage) |
+| `frontend/img/type-*.jpg` | 8 photos des types de flotte (embarquées dans le fichier unique) |
+| `backend/main.py` | schéma + migration, routes chauffeur, délai, incidents avec chauffeur |
+| `scripts/single_template.py` | idem côté serveur mono-fichier (les images sont servies) |
+| `scripts/build_single.py` | embarque aussi `frontend/img/*.jpg` |
+| `backend/tests/*` | tests des nouveautés (chauffeur, délai, rapport, photos) |
+| `backend/seed_demo.py` | commandes de démonstration avec délais |
+
+---
+
+## 8. Notes
+
+- Les photos des types sont des visuels de catalogue (studio), pas les photos de vos camions : vous pouvez toujours mettre la photo réelle d'un véhicule via **Flotte → + Nouveau véhicule**.
+- Les distances/durées sont **estimées** (vol d'oiseau × 1,3) ; pour un calcul routier exact, l'itinéraire de la page véhicule utilise OSRM quand internet est disponible.
+- Rappel : évitez de faire tourner la base depuis un dossier synchronisé Google Drive (fichier `.db` verrouillé) — copiez le dossier en local (`D:\TMS`).
