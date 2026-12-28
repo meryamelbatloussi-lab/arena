@@ -80,7 +80,7 @@ def test_fichier_unique(base_url):
 
         # --- données de démonstration présentes ---
         trucks = c.get("/api/trucks", headers=H).json()
-        assert len(trucks) == 4
+        assert len(trucks) == 8                     # un camion par type de flotte
         assert len(c.get("/api/trips", headers=H).json()) >= 10
         assert len(c.get("/api/invoices", headers=H).json()) == 7
 
