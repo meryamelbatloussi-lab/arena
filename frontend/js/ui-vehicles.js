@@ -195,22 +195,37 @@ renderFleet = () => {
 renderFleet();
 
 // ===================== 2) ITINÉRAIRE LE PLUS COURT (carte + ma position) =====================
-Object.assign(CITIES,{"Rabat":[34.0209,-6.8416],"Fès":[34.0331,-5.0003],"Meknès":[33.8935,-5.5473],"Oujda":[34.6814,-1.9086],
- "Kénitra":[34.261,-6.5802],"Tétouan":[35.5785,-5.3684],"Safi":[32.2994,-9.2372],"El Jadida":[33.2316,-8.5007],"Béni Mellal":[32.3373,-6.3498],
- "Nador":[35.1681,-2.9335],"Errachidia":[31.9314,-4.4244],"Ouarzazate":[30.9189,-6.8934],"Guelmim":[28.987,-10.0574],"Dakhla":[23.6848,-15.958]});
 document.querySelector('nav a[data-page="gps"]').insertAdjacentHTML("afterend",'<a data-page="route">Itinéraire</a>');
 document.querySelector("main").insertAdjacentHTML("beforeend",`<div class="page" id="p-route">
 <div class="head"><div><h1>Itinéraire</h1><p>Choisissez un départ et une arrivée : la carte s'ouvre sur la totalité du trajet</p></div></div>
 <div class="box"><form class="form" id="r-form">
-<label>Départ<select id="r-from"></select></label><label>Arrivée<select id="r-to"></select></label>
+<label>Départ<input id="r-from" list="r-city-list" autocomplete="off" placeholder="Agadir"></label>
+<label>Arrivée<input id="r-to" list="r-city-list" autocomplete="off" placeholder="Casablanca"></label>
 <button class="btn" type="submit">Trouver la route</button>
 <button class="btn ghost" id="r-here" type="button" title="Utiliser la position de l'appareil">📍 Partir de ma position</button>
-</form><p class="sub" id="r-pos" style="margin:8px 0 0"></p></div>
+</form>
+<datalist id="r-city-list"></datalist>
+<p class="sub" id="r-hint" style="margin:8px 0 0"></p>
+<p class="sub" id="r-pos" style="margin:4px 0 0"></p></div>
 <div class="box" id="r-res" style="display:none"></div><div id="r-map" style="height:460px;border-radius:6px;z-index:0;position:relative"></div></div>`);
 
-const list = Object.keys(CITIES).sort((a,b)=>a.localeCompare(b,"fr")).map(c=>`<option>${c}</option>`).join("");
-$("r-from").innerHTML = list; $("r-to").innerHTML = list;
+// Mêmes villes que la page Commandes : liste des 129 villes en suggestion,
+// et on peut taper le nom librement (comme dans « Commandes »).
+const CITY_OK = Object.keys(CITIES).sort((a,b)=>a.localeCompare(b,"fr"));
+$("r-city-list").innerHTML = CITY_OK.map(c=>`<option value="${esc(c)}"></option>`).join("");
 $("r-from").value = "Agadir"; $("r-to").value = "Casablanca";
+const norm = v => String(v||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g,"'");
+const cityKey = name => { const n = norm(name); return CITY_OK.find(c=>norm(c)===n) || null; };
+const hint = () => {
+  const a = cityKey($("r-from").value), b = cityKey($("r-to").value);
+  if (a && b){ $("r-hint").textContent = `Distance estimée : ${Math.round(km(a,b)*1.3)} km — trajet ${a} → ${b}.`; }
+  else if ($("r-from").value.trim() && $("r-to").value.trim()){
+    $("r-hint").textContent = "Ville non reconnue : commencez à taper puis choisissez dans la liste (129 villes).";
+  } else $("r-hint").textContent = "";
+};
+$("r-from").oninput = hint; $("r-to").oninput = hint;
+$("r-from").onchange = hint; $("r-to").onchange = hint;
+hint();
 const dur = h => { const m = Math.round(h*60); return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); };
 const llOf = name => CITIES[name];
 
@@ -300,7 +315,7 @@ const showPos = () => {
   $("r-pos").innerHTML = myPos
     ? `Départ = <b>ma position</b> (${myPos.lat.toFixed(4)}, ${myPos.lng.toFixed(4)}) — <a href="#" id="r-clear">revenir à la liste des villes</a>`
     : "";
-  if (myPos) $("r-from").disabled = true; else $("r-from").disabled = false;
+  $("r-from").disabled = !!myPos;
   const c = $("r-clear");
   if (c) c.onclick = e => { e.preventDefault(); myPos = null; $("r-here").textContent = "📍 Partir de ma position"; showPos(); };
 };
@@ -319,7 +334,10 @@ $("r-here").onclick = () => {
 /* ---------- calcul de la route ---------- */
 $("r-form").onsubmit = async e => {
   e.preventDefault();
-  const a = $("r-from").value, b = $("r-to").value, res = $("r-res");
+  const ra = $("r-from").value.trim(), rb = $("r-to").value.trim();
+  const a = cityKey(ra), b = cityKey(rb), res = $("r-res");
+  if (!b){ toast("Arrivée non reconnue : choisissez une ville dans la liste."); $("r-to").focus(); return; }
+  if (!myPos && !a){ toast("Départ non reconnu : choisissez une ville dans la liste."); $("r-from").focus(); return; }
   if (!myPos && a === b){ toast("Départ et arrivée identiques."); return; }
   res.style.display = "block"; res.textContent = "Recherche de la route…";
   openMap();
@@ -345,7 +363,7 @@ $("r-form").onsubmit = async e => {
     <button class="btn" id="r-order" type="button">Créer une commande avec ce trajet</button>`;
   drawRoute(lastRoute);
   $("r-order").onclick = () => {
-    orders.push({id:Date.now(), client:"Client à préciser", from:(myPos?a:fromName), to:b,
+    orders.push({id:Date.now(), client:"Client à préciser", from:(myPos?"Ma position":a), to:b,
                  load:"À préciser", dur:Math.max(1.5,Math.round(h*2)/2)});
     renderAll(); toast("Commande créée, à affecter dans le Planning.");
   };

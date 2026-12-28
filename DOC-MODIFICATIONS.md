@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.4)
+# TMS — Documentation des modifications (version 2.1.5)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -73,6 +73,17 @@ curl -X DELETE http://127.0.0.1:8000/api/trucks/5
 | **Départ depuis ma position** | Nouveau bouton **« 📍 Partir de ma position »** : le navigateur demande la géolocalisation, le départ devient la position réelle (avec lien pour revenir à la liste des villes), puis « Trouver la route » calcule depuis ce point. |
 
 Remarque : la géolocalisation demande une autorisation du navigateur et n'est disponible qu'en **https** ou sur `127.0.0.1` (pas sur une IP locale en http).
+
+---
+
+## 0 sexies. Version 2.1.5 — Itinéraire : les 129 villes, comme dans « Commandes »
+
+| Ce qui change | Détail |
+|---|---|
+| **Même saisie que les commandes** | Départ et Arrivée ne sont plus des listes déroulantes : ce sont des **champs de saisie avec suggestions** (les **129 villes** de l'application), exactement comme le formulaire de commande. |
+| **Tolérant à la frappe** | `agadir`, `AGADIR`, `  Agadir ` ou `Béni Mellal` / `Beni Mellal` sont reconnus (majuscules, espaces et accents ignorés). |
+| **Aide sous le formulaire** | Dès que les deux villes sont reconnues : « Distance estimée : X km — trajet A → B », sinon un message invite à choisir dans la liste. |
+| **Doublon corrigé** | La liste ne contient plus deux fois Beni Mellal : **129 villes** exactement, la même liste que la page Commandes. |
 
 ---
 

@@ -195,13 +195,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   win.go("route");
   {
     const here = !!win.document.querySelector("#r-here");
-    win.document.querySelector("#r-from").value = "Agadir";
-    win.document.querySelector("#r-to").value = "Casablanca";
+    const villes = win.document.querySelectorAll("#r-city-list option").length;
+    win.document.querySelector("#r-from").value = "  agadir ";     // saisie libre, casse et espaces
+    win.document.querySelector("#r-to").value = "CASABLANCA";
     win.document.querySelector("#r-form").dispatchEvent(new win.Event("submit"));
     await sleep(900);
     const res = (win.document.querySelector("#r-res") || {}).textContent || "";
     const svg = !!win.document.querySelector("#r-map svg");
     say("itinéraire            :", /km/.test(res), "| bouton position :", here, "| tracé affiché :", svg);
+    say("villes itinéraire      :", villes, "| saisie libre reconnue :", /Casablanca/.test(res));
   }
 
   // --- rapports ---
