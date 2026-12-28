@@ -215,6 +215,13 @@ document.querySelector("main").insertAdjacentHTML("beforeend",`<div class="page"
 const CITY_OK = Object.keys(CITIES).sort((a,b)=>a.localeCompare(b,"fr"));
 $("r-city-list").innerHTML = CITY_OK.map(c=>`<option value="${esc(c)}"></option>`).join("");
 $("r-from").value = "Agadir"; $("r-to").value = "Casablanca";
+// Barème ADM indicatif (dirhams par kilomètre d'autoroute), par classe de véhicule.
+// Le prix exact est celui affiché à la gare de péage (il dépend de l'entrée et de la sortie).
+const PEAGE_ADM = {1:0.50, 2:0.79, 3:1.06, 4:1.33, 5:0.28};
+const CLASSES = {1:"classe 1 (voiture)", 2:"classe 2 (2 essieux)", 3:"classe 3 (3 essieux)", 4:"classe 4 (4 essieux et +)", 5:"classe 5 (moto)"};
+const classOf = cat => { const e = cat.ess || 2; return e <= 2 ? 2 : (e === 3 ? 3 : 4); };
+const telP = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const round2 = n => Math.round(n * 10) / 10;
 const typeOpts = () => TYPES_FLOTTE.map(t=>`<option value="${t.id}">${t.name} · ${String(t.tonnage).replace(".",",")} t — ${t.vit} km/h</option>`).join("");
 $("r-type").innerHTML = typeOpts();
 const catOf = () => TYPES_FLOTTE.find(t=>t.id === $("r-type").value) || TYPES_FLOTTE[1];
@@ -335,6 +342,26 @@ $("r-here").onclick = () => {
     {enableHighAccuracy:true, timeout:8000});
 };
 
+/* ---------- type de route : autoroute (A..) / route nationale (N..) / autres ---------- */
+// OSRM renvoie, pour chaque étape, la référence de la route suivie (A3, N1, R301…).
+function roadInfo(route){
+  const steps = (route.legs || []).flatMap(l => l.steps || []);
+  let motor = 0, nat = 0, other = 0;
+  const refs = {};
+  for (const st of steps){
+    const km = (st.distance || 0) / 1000;
+    const label = String(st.ref || st.name || "").trim();
+    const ref = (label.split(";")[0] || "").trim().toUpperCase();
+    const isMotor = /^A\s?\d/.test(ref) || /autoroute/i.test(label);
+    const isNat   = /^N\s?\d/.test(ref) || /nationale/i.test(label);
+    if (isMotor){ motor += km; refs[ref || "Autoroute"] = (refs[ref || "Autoroute"] || 0) + km; }
+    else if (isNat){ nat += km; }
+    else other += km;
+  }
+  const total = motor + nat + other || 1;
+  return {motor, nat, other, total, refs, motorPct: Math.round(motor / total * 100)};
+}
+
 /* ---------- calcul de la route ---------- */
 $("r-form").onsubmit = async e => {
   e.preventDefault();
@@ -348,13 +375,14 @@ $("r-form").onsubmit = async e => {
   const A = myPos ? [myPos.lat, myPos.lng] : llOf(a), B = llOf(b);
   const fromName = myPos ? "Ma position" : a;
   const cat = catOf();
-  let d, h, line, note, carH = null;
+  let d, h, line, note, carH = null, roads = null;
   try {
     const p = c => c[1]+","+c[0];                   // OSRM attend lon,lat
-    const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${p(A)};${p(B)}?alternatives=3&overview=full&geometries=geojson`)).json();
+    const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${p(A)};${p(B)}?alternatives=3&overview=full&geometries=geojson&steps=true`)).json();
     const best = j.routes.sort((x,y)=>x.distance-y.distance)[0];
     d = best.distance/1000; carH = best.duration/3600;
     line = best.geometry.coordinates.map(c=>[c[1],c[0]]);
+    roads = roadInfo(best);
     note = `La plus courte parmi ${j.routes.length} route(s) proposée(s).`;
   } catch (err) {
     d = (myPos ? km("Agadir",b) : km(a,b)) * 1.3;
@@ -362,16 +390,33 @@ $("r-form").onsubmit = async e => {
     note = "Service de routes injoignable : distance estimée, tracé direct entre les deux points.";
   }
   h = d / cat.vit;                       // durée réelle du camion choisi (vitesse moyenne en charge)
-  lastRoute = {line, from:fromName, to:b, d, h, vit:cat.vit, type:cat.name};
+  const cls = classOf(cat);
+  const toll = roads ? roads.motor * PEAGE_ADM[cls] : 0;
+  const refsTxt = roads && Object.keys(roads.refs).length
+    ? Object.entries(roads.refs).sort((x,y)=>y[1]-x[1]).map(([r])=>r).slice(0,3).join(" · ") : "";
+  const routeTxt = !roads ? "Type de route : non déterminé (service de routes indisponible)"
+    : roads.motor > 0
+      ? `Type de route : <b>autoroute ${esc(refsTxt)}</b> sur ${Math.round(roads.motor)} km (${roads.motorPct} %)${roads.nat > 0 ? ` · route nationale sur ${Math.round(roads.nat)} km` : ""}`
+      : `Type de route : <b>routes nationales / secondaires</b> — aucune autoroute sur ce trajet, donc <b>pas de péage</b>`;
+  const tollTxt = !roads ? ""
+    : roads.motor > 0
+      ? `Péage estimé : <b>≈ ${telP(toll)} MAD</b> (${CLASSES[cls]}, ${round2(roads.motor)} km d'autoroute × ${String(PEAGE_ADM[cls]).replace(".",",")} MAD/km)`
+      : `Péage : <b>0 MAD</b>`;
+  lastRoute = {line, from:fromName, to:b, d, h, vit:cat.vit, type:cat.name, toll, cls};
   const rows = TYPES_FLOTTE.map(t=>{
-    const hh = d / t.vit, on = t.id === cat.id;
+    const hh = d / t.vit, on = t.id === cat.id, c = classOf(t);
+    const pe = roads && roads.motor > 0 ? telP(roads.motor * PEAGE_ADM[c]) + " MAD" : "—";
     return `<tr${on?' style="background:#EAF6FC;font-weight:600"':''}><td>${esc(t.name)}${on?" (choisi)":""}</td>
-      <td>${String(t.tonnage).replace(".",",")} t</td><td>${t.vit} km/h</td><td>${dur(hh)}</td></tr>`;}).join("");
+      <td>${String(t.tonnage).replace(".",",")} t</td><td>${t.ess || 2} essieux</td><td>${t.vit} km/h</td>
+      <td>${dur(hh)}</td><td>${CLASSES[c].replace(/ \(.*\)/, "")}</td><td>${pe}</td></tr>`;}).join("");
   res.innerHTML = `<h2>${esc(fromName)} → ${esc(b)}</h2>
     <p><b>${Math.round(d)} km</b>, environ <b>${dur(h)}</b> avec un <b>${esc(cat.name)}</b> (${String(cat.tonnage).replace(".",",")} t, ${cat.vit} km/h de moyenne en charge)</p>
+    <p style="margin:6px 0 4px">${routeTxt}</p>
+    ${tollTxt?`<p style="margin:0 0 4px">${tollTxt}</p>`:""}
     <p class="sub" style="margin:6px 0 10px">${note}${carH?` En voiture : ${dur(carH)} — un camion chargé met plus de temps.`:""}</p>
-    <table style="margin-bottom:12px"><thead><tr><th>Type de flotte</th><th>Tonnage</th><th>Vitesse moyenne</th><th>Durée estimée</th></tr></thead>
+    <table style="margin-bottom:12px"><thead><tr><th>Type de flotte</th><th>Tonnage</th><th>Essieux</th><th>Vitesse moyenne</th><th>Durée estimée</th><th>Classe péage</th><th>Péage</th></tr></thead>
       <tbody>${rows}</tbody></table>
+    <p class="sub" style="margin:0 0 12px">Péage calculé avec le barème ADM au kilomètre par classe ; le prix exact est celui affiché à la gare de péage (il dépend de l'entrée et de la sortie). Type de route fourni par OpenStreetMap/OSRM.</p>
     <button class="btn" id="r-order" type="button">Créer une commande avec ce trajet</button>`;
   drawRoute(lastRoute);
   $("r-order").onclick = () => {

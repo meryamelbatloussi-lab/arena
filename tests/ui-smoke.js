@@ -206,6 +206,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("itinéraire            :", /km/.test(res), "| bouton position :", here, "| tracé affiché :", svg);
     say("villes itinéraire      :", villes, "| saisie libre reconnue :", /Casablanca/.test(res));
     const typesRow = win.document.querySelectorAll("#r-res tbody tr").length;
+    say("type de route          :", /Type de route/.test(res), "| péage :", /Péage/.test(res));
     say("durée par type         :", /Citerne/.test(res) && /56 km\/h/.test(res), "| types comparés :", typesRow);
   }
 

@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.6)
+# TMS — Documentation des modifications (version 2.1.7)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -110,6 +110,34 @@ Vitesses moyennes retenues (camion chargé, routes marocaines) :
 | Porte-engin | 35 t | 48 km/h |
 
 Ces vitesses sont dans `frontend/js/app.js` (`TYPES_FLOTTE`, champ `vit`) et se modifient en une ligne.
+
+---
+
+## 0 octies. Version 2.1.7 — Itinéraire : autoroute / nationale et péage
+
+| Ce qui change | Détail |
+|---|---|
+| **Type de route** | Le résultat indique la nature du trajet : **autoroute** (avec sa référence, ex. `A3`) sur X km (Y %), et/ou **route nationale** sur Z km — ou « routes nationales / secondaires, pas de péage ». |
+| **Péage** | Si le trajet emprunte l'autoroute : **péage estimé** en dirhams, selon la **classe du véhicule** (nombre d'essieux) et le kilomètre d'autoroute. |
+| **Tableau comparatif** | Le tableau des 8 types gagne deux colonnes : **classe de péage** et **péage** pour ce trajet. |
+
+**D'où viennent les données**
+
+- **Type de route** : OpenStreetMap via le service de routage OSRM (chaque étape du trajet porte sa référence : `A3`, `N1`, `R301`…). Donnée réelle, actualisée par la communauté OSM.
+- **Péage** : barème **ADM au kilomètre** (indicatif), appliqué aux kilomètres réellement parcourus sur autoroute.
+
+| Classe ADM | Véhicule | MAD / km |
+|---|---|---|
+| 1 | voiture (2 essieux, h ≤ 2 m) | 0,50 |
+| 2 | 2 essieux (fourgon, porteur) | 0,79 |
+| 3 | 3 essieux | 1,06 |
+| 4 | 4 essieux et + (semi, citerne, benne…) | 1,33 |
+| 5 | moto | 0,28 |
+
+> Le **prix exact** est celui affiché à la gare de péage : ADM facture par section (entrée → sortie), pas au kilomètre. L'application affiche donc « ≈ » et le rappelle sous le résultat. Les taux se modifient dans `frontend/js/ui-vehicles.js` (`PEAGE_ADM`).
+
+Exemple vérifié avec une réponse OSRM réelle (Agadir → Casablanca, 240 km) :
+`Type de route : autoroute A3 sur 150 km (63 %) · route nationale sur 90 km` — `Péage estimé : ≈ 200 MAD (classe 4, 150 km × 1,33 MAD/km)`.
 
 ---
 
