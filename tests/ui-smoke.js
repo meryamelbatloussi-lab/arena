@@ -191,6 +191,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("bloc types supprimé    :", !win.document.querySelector("#f-types"));
   }
 
+  // --- itinéraire : bouton « ma position » + tracé qui s'affiche (repli sans tuiles) ---
+  win.go("route");
+  {
+    const here = !!win.document.querySelector("#r-here");
+    win.document.querySelector("#r-from").value = "Agadir";
+    win.document.querySelector("#r-to").value = "Casablanca";
+    win.document.querySelector("#r-form").dispatchEvent(new win.Event("submit"));
+    await sleep(900);
+    const res = (win.document.querySelector("#r-res") || {}).textContent || "";
+    const svg = !!win.document.querySelector("#r-map svg");
+    say("itinéraire            :", /km/.test(res), "| bouton position :", here, "| tracé affiché :", svg);
+  }
+
   // --- rapports ---
   win.go("rapports");
   say("lignes de rapports     :", win.document.querySelectorAll("#rp-body tr").length);

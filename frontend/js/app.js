@@ -296,7 +296,12 @@ function initMap(){if(map)return;
     $("map").innerHTML='<p class="empty">Carte indisponible : Leaflet n\'a pas pu être chargé (connexion internet requise).</p>';
     return;}
   map=L.map("map").setView([31.3,-8.8],7);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(map);
+  // CARTO d'abord (OpenStreetMap bloque les serveurs « datacenter »), repli OSM si erreur
+  const carto=L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    {subdomains:"abcd",maxZoom:19,attribution:"© OpenStreetMap · © CARTO"}).addTo(map);
+  let err=0,repli=false;
+  carto.on("tileerror",()=>{if(++err===5&&!repli){repli=true;map.removeLayer(carto);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);}});
   layer=L.layerGroup().addTo(map);}
 const COL={route:"#00679A",retard:"#C98A0B",livre:"#5B6B7A",planifie:"#7A8797"};
 function renderMap(){if(!map)return;layer.clearLayers();

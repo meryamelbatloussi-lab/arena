@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.3)
+# TMS — Documentation des modifications (version 2.1.4)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -60,6 +60,19 @@ curl -X DELETE http://127.0.0.1:8000/api/trucks/5
 | **Toutes les informations reprises** | Sur chaque carte : **photo studio**, type, **tonnage**, **volume (m³)**, **description**, immatriculation, kilométrage — plus les boutons ✏️ Modifier / 🗑 Supprimer. |
 | **Ajouter un véhicule** | `+ Nouveau véhicule` : le type se choisit dans la liste des 8 (le tonnage se remplit tout seul). |
 | **Base** | Nouvelle base = 8 camions ; une base existante garde ses camions (les 4 types manquants sont ajoutés à la main ou via `+ Nouveau véhicule`). |
+
+---
+
+## 0 quinquies. Version 2.1.4 — page Itinéraire : carte fiable + départ depuis ma position
+
+| Ce qui change | Détail |
+|---|---|
+| **Fond de carte qui répond** | OpenStreetMap renvoyait « Access blocked » (politique d'usage) : on charge d'abord **CARTO**, puis OSM en repli. La carte GPS utilise le même fond. |
+| **Tracé toujours visible** | Si aucun fond de tuiles n'arrive (hors ligne, serveur bloqué), l'application dessine elle-même un **tracé simplifié** (SVG) : départ, arrivée, kilomètres, durée — plus jamais de carte vide. |
+| **Tout le trajet à l'écran** | La carte se recadre automatiquement sur l'ensemble du trajet (`fitBounds`) : départ et arrivée visibles ensemble. |
+| **Départ depuis ma position** | Nouveau bouton **« 📍 Partir de ma position »** : le navigateur demande la géolocalisation, le départ devient la position réelle (avec lien pour revenir à la liste des villes), puis « Trouver la route » calcule depuis ce point. |
+
+Remarque : la géolocalisation demande une autorisation du navigateur et n'est disponible qu'en **https** ou sur `127.0.0.1` (pas sur une IP locale en http).
 
 ---
 

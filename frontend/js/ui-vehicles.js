@@ -194,40 +194,162 @@ renderFleet = () => {
 };
 renderFleet();
 
-// ===================== 2) ITINÉRAIRE LE PLUS COURT =====================
+// ===================== 2) ITINÉRAIRE LE PLUS COURT (carte + ma position) =====================
 Object.assign(CITIES,{"Rabat":[34.0209,-6.8416],"Fès":[34.0331,-5.0003],"Meknès":[33.8935,-5.5473],"Oujda":[34.6814,-1.9086],
  "Kénitra":[34.261,-6.5802],"Tétouan":[35.5785,-5.3684],"Safi":[32.2994,-9.2372],"El Jadida":[33.2316,-8.5007],"Béni Mellal":[32.3373,-6.3498],
  "Nador":[35.1681,-2.9335],"Errachidia":[31.9314,-4.4244],"Ouarzazate":[30.9189,-6.8934],"Guelmim":[28.987,-10.0574],"Dakhla":[23.6848,-15.958]});
 document.querySelector('nav a[data-page="gps"]').insertAdjacentHTML("afterend",'<a data-page="route">Itinéraire</a>');
 document.querySelector("main").insertAdjacentHTML("beforeend",`<div class="page" id="p-route">
-<div class="head"><div><h1>Itinéraire</h1><p>Choisissez un départ et une arrivée pour voir la route la plus courte</p></div></div>
+<div class="head"><div><h1>Itinéraire</h1><p>Choisissez un départ et une arrivée : la carte s'ouvre sur la totalité du trajet</p></div></div>
 <div class="box"><form class="form" id="r-form">
 <label>Départ<select id="r-from"></select></label><label>Arrivée<select id="r-to"></select></label>
-<button class="btn" type="submit">Trouver la route</button></form></div>
+<button class="btn" type="submit">Trouver la route</button>
+<button class="btn ghost" id="r-here" type="button" title="Utiliser la position de l'appareil">📍 Partir de ma position</button>
+</form><p class="sub" id="r-pos" style="margin:8px 0 0"></p></div>
 <div class="box" id="r-res" style="display:none"></div><div id="r-map" style="height:460px;border-radius:6px;z-index:0;position:relative"></div></div>`);
-const list=Object.keys(CITIES).sort((a,b)=>a.localeCompare(b,"fr")).map(c=>`<option>${c}</option>`).join("");
-$("r-from").innerHTML=list;$("r-to").innerHTML=list;$("r-from").value="Agadir";$("r-to").value="Casablanca";
-let rmap,rlayer;
-const openMap=()=>{if(typeof L==="undefined")return;
-  if(!rmap){rmap=L.map("r-map").setView([31.3,-8],6);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(rmap);rlayer=L.layerGroup().addTo(rmap);}
-  setTimeout(()=>rmap.invalidateSize(),60);};
-document.querySelector('nav a[data-page="route"]').onclick=()=>{go("route");openMap();};
-const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0");};
-$("r-form").onsubmit=async e=>{e.preventDefault();
-  const a=$("r-from").value,b=$("r-to").value,res=$("r-res");
-  if(a===b){toast("Départ et arrivée identiques.");return;}
-  res.style.display="block";res.textContent="Recherche de la route…";openMap();
-  let d,h,line,note;
-  try{const p=c=>CITIES[c][1]+","+CITIES[c][0];
-    const j=await (await fetch(`https://router.project-osrm.org/route/v1/driving/${p(a)};${p(b)}?alternatives=3&overview=full&geometries=geojson`)).json();
-    const best=j.routes.sort((x,y)=>x.distance-y.distance)[0];
-    d=best.distance/1000;h=best.duration/3600;line=best.geometry.coordinates.map(c=>[c[1],c[0]]);
-    note=`La plus courte parmi ${j.routes.length} route(s) proposée(s). Durée pour une voiture : un camion mettra plus de temps.`;
-  }catch(err){d=km(a,b)*1.3;h=d/60;line=[CITIES[a],CITIES[b]];note="Pas de connexion au service de routes : distance estimée, tracé en ligne droite.";}
-  res.innerHTML=`<h2>${a} → ${b}</h2><p><b>${Math.round(d)} km</b>, environ <b>${dur(h)}</b></p><p class="sub" style="margin:6px 0 10px">${note}</p><button class="btn" id="r-order" type="button">Créer une commande avec ce trajet</button>`;
-  if(rmap){rlayer.clearLayers();const l=L.polyline(line,{color:"#0089C7",weight:5}).addTo(rlayer);rmap.fitBounds(l.getBounds(),{padding:[30,30]});}
-  $("r-order").onclick=()=>{orders.push({id:Date.now(),client:"Client à préciser",from:a,to:b,load:"À préciser",dur:Math.max(1.5,Math.round(h*2)/2)});renderAll();toast("Commande créée, à affecter dans le Planning.");};
+
+const list = Object.keys(CITIES).sort((a,b)=>a.localeCompare(b,"fr")).map(c=>`<option>${c}</option>`).join("");
+$("r-from").innerHTML = list; $("r-to").innerHTML = list;
+$("r-from").value = "Agadir"; $("r-to").value = "Casablanca";
+const dur = h => { const m = Math.round(h*60); return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); };
+const llOf = name => CITIES[name];
+
+/* ---------- carte : Leaflet + fonds de tuiles, et tracé de secours sans internet ---------- */
+// OpenStreetMap bloque les serveurs « datacenter » (message « Access blocked ») : on essaie
+// d'abord CARTO, puis OSM, et si aucune tuile n'arrive on dessine un tracé simplifié.
+const TILESETS = [
+  {url:"https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+   opt:{subdomains:"abcd",maxZoom:19,attribution:"© OpenStreetMap · © CARTO"}},
+  {url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+   opt:{maxZoom:19,attribution:"© OpenStreetMap"}},
+];
+let rmap=null, rlayer=null, rTiles=null, tileset=0, tileErr=0, schemaOnly=false;
+
+function openMap(){
+  if (schemaOnly || typeof L === "undefined") return;
+  if (!rmap){
+    rmap = L.map("r-map", {zoomControl:true}).setView([31.3,-8],6);
+    addTiles();
+    rlayer = L.layerGroup().addTo(rmap);
+  }
+  setTimeout(()=>rmap&&rmap.invalidateSize(),60);
+}
+function addTiles(){
+  if (!rmap) return;
+  if (rTiles) rmap.removeLayer(rTiles);
+  const t = TILESETS[tileset];
+  rTiles = L.tileLayer(t.url, t.opt).addTo(rmap);
+  tileErr = 0;
+  rTiles.on("tileerror", () => {
+    tileErr++;
+    if (tileErr === 5){                       // ce fond ne répond pas : on tente le suivant
+      if (tileset < TILESETS.length-1){ tileset++; addTiles(); }
+      else switchToSchema();                  // aucun fond : tracé simplifié
+    }
+  });
+}
+function switchToSchema(){
+  schemaOnly = true;
+  if (rmap){ try { rmap.remove(); } catch(e){} rmap = null; rlayer = null; rTiles = null; }
+  if (lastRoute) drawSchema(lastRoute);
+}
+document.querySelector('nav a[data-page="route"]').onclick = () => { go("route"); openMap(); if (lastRoute) drawRoute(lastRoute); };
+
+// tracé simplifié (SVG maison) : villes, route, distance — fonctionne sans réseau
+function drawSchema(r){
+  const el = $("r-map");
+  const W = 1000, H = 460, pad = 60;
+  const pts = r.line.length > 1 ? r.line : [r.line[0], r.line[0]];
+  const lats = pts.map(p=>p[0]), lngs = pts.map(p=>p[1]);
+  let minLat = Math.min(...lats), maxLat = Math.max(...lats);
+  let minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+  const spanLat = Math.max(maxLat-minLat, 0.05), spanLng = Math.max(maxLng-minLng, 0.05);
+  const X = lng => pad + (lng-minLng)/spanLng*(W-2*pad);
+  const Y = lat => H - pad - (lat-minLat)/spanLat*(H-2*pad);
+  const d = pts.map((p,i)=>(i?"L":"M")+X(p[1]).toFixed(1)+" "+Y(p[0]).toFixed(1)).join(" ");
+  const grid = [];
+  for (let i=0;i<=5;i++){
+    grid.push(`<line x1="${pad+i*(W-2*pad)/5}" y1="${pad}" x2="${pad+i*(W-2*pad)/5}" y2="${H-pad}" stroke="#DCE7EE" stroke-width="1"/>`);
+    grid.push(`<line x1="${pad}" y1="${pad+i*(H-2*pad)/5}" x2="${W-pad}" y2="${pad+i*(H-2*pad)/5}" stroke="#DCE7EE" stroke-width="1"/>`);
+  }
+  const a = pts[0], b = pts[pts.length-1];
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;background:#F4F9FC;border-radius:6px" role="img" aria-label="Tracé du trajet">
+    <rect width="${W}" height="${H}" fill="#F4F9FC"/>
+    ${grid.join("")}
+    <path d="${d}" fill="none" stroke="#BFE0F1" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${d}" fill="none" stroke="#0089C7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${X(a[1])}" cy="${Y(a[0])}" r="9" fill="#0E7C3A" stroke="#fff" stroke-width="3"/>
+    <circle cx="${X(b[1])}" cy="${Y(b[0])}" r="9" fill="#B42318" stroke="#fff" stroke-width="3"/>
+    <text x="${X(a[1])}" y="${Y(a[0])-16}" text-anchor="middle" font-size="17" font-weight="600" fill="#0E3A4F">${esc(r.from)}</text>
+    <text x="${X(b[1])}" y="${Y(b[0])+28}" text-anchor="middle" font-size="17" font-weight="600" fill="#0E3A4F">${esc(r.to)}</text>
+    <text x="${pad}" y="${pad-18}" font-size="14" fill="#5B6B7A">Tracé simplifié (fond de carte indisponible) · ${Math.round(r.d)} km · ${dur(r.h)}</text>
+  </svg>`;
+}
+function drawRoute(r){
+  if (schemaOnly || !rmap){ drawSchema(r); return; }
+  rlayer.clearLayers();
+  const line = L.polyline(r.line, {color:"#0089C7", weight:5, opacity:.95}).addTo(rlayer);
+  L.circleMarker(r.line[0], {radius:8, color:"#0E7C3A", fillColor:"#0E7C3A", fillOpacity:1, weight:3}).bindPopup("Départ : "+esc(r.from)).addTo(rlayer);
+  L.circleMarker(r.line[r.line.length-1], {radius:8, color:"#B42318", fillColor:"#B42318", fillOpacity:1, weight:3}).bindPopup("Arrivée : "+esc(r.to)).addTo(rlayer);
+  rmap.fitBounds(line.getBounds(), {padding:[40,40]});         // tout le trajet visible d'un coup
+}
+
+/* ---------- « partir de ma position » ---------- */
+let myPos = null, lastRoute = null;
+const showPos = () => {
+  $("r-pos").innerHTML = myPos
+    ? `Départ = <b>ma position</b> (${myPos.lat.toFixed(4)}, ${myPos.lng.toFixed(4)}) — <a href="#" id="r-clear">revenir à la liste des villes</a>`
+    : "";
+  if (myPos) $("r-from").disabled = true; else $("r-from").disabled = false;
+  const c = $("r-clear");
+  if (c) c.onclick = e => { e.preventDefault(); myPos = null; $("r-here").textContent = "📍 Partir de ma position"; showPos(); };
 };
+$("r-here").onclick = () => {
+  if (typeof navigator === "undefined" || !navigator.geolocation){ toast("Position non disponible sur cet appareil."); return; }
+  $("r-here").textContent = "📍 Localisation…";
+  navigator.geolocation.getCurrentPosition(
+    p => { myPos = {lat:p.coords.latitude, lng:p.coords.longitude};
+           $("r-here").textContent = "📍 Position utilisée";
+           showPos(); toast("Position trouvée : choisissez une arrivée puis « Trouver la route »."); },
+    () => { $("r-here").textContent = "📍 Partir de ma position";
+            toast("Position refusée par le navigateur (autorisez la géolocalisation)."); },
+    {enableHighAccuracy:true, timeout:8000});
+};
+
+/* ---------- calcul de la route ---------- */
+$("r-form").onsubmit = async e => {
+  e.preventDefault();
+  const a = $("r-from").value, b = $("r-to").value, res = $("r-res");
+  if (!myPos && a === b){ toast("Départ et arrivée identiques."); return; }
+  res.style.display = "block"; res.textContent = "Recherche de la route…";
+  openMap();
+  const A = myPos ? [myPos.lat, myPos.lng] : llOf(a), B = llOf(b);
+  const fromName = myPos ? "Ma position" : a;
+  let d, h, line, note;
+  try {
+    const p = c => c[1]+","+c[0];                   // OSRM attend lon,lat
+    const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${p(A)};${p(B)}?alternatives=3&overview=full&geometries=geojson`)).json();
+    const best = j.routes.sort((x,y)=>x.distance-y.distance)[0];
+    d = best.distance/1000; h = best.duration/3600;
+    line = best.geometry.coordinates.map(c=>[c[1],c[0]]);
+    note = `La plus courte parmi ${j.routes.length} route(s) proposée(s). Durée pour une voiture : un camion mettra plus de temps.`;
+  } catch (err) {
+    d = (myPos ? km("Agadir",b) : km(a,b)) * 1.3; h = d/60;
+    line = [A, B];
+    note = "Service de routes injoignable : distance estimée, tracé direct entre les deux points.";
+  }
+  lastRoute = {line, from:fromName, to:b, d, h};
+  res.innerHTML = `<h2>${esc(fromName)} → ${esc(b)}</h2>
+    <p><b>${Math.round(d)} km</b>, environ <b>${dur(h)}</b></p>
+    <p class="sub" style="margin:6px 0 10px">${note}</p>
+    <button class="btn" id="r-order" type="button">Créer une commande avec ce trajet</button>`;
+  drawRoute(lastRoute);
+  $("r-order").onclick = () => {
+    orders.push({id:Date.now(), client:"Client à préciser", from:(myPos?a:fromName), to:b,
+                 load:"À préciser", dur:Math.max(1.5,Math.round(h*2)/2)});
+    renderAll(); toast("Commande créée, à affecter dans le Planning.");
+  };
+};
+showPos();
 renderAll();
 })();
