@@ -1,0 +1,50 @@
+============================================================
+  TMS 2.1.17  -  TOUT EN UN
+  (application + carte + votre base tms.db dans le meme dossier)
+============================================================
+
+DEMARRER
+  -> Double-cliquez sur   TMS.bat
+     Rien d'autre a faire : pas de terminal, pas de commande.
+     Le navigateur s'ouvre sur http://127.0.0.1:8000
+
+ARRETER
+  -> Double-cliquez sur   ARRETER-TMS.bat
+     (ou redemarrez simplement le PC)
+
+SAUVEGARDER VOS DONNEES
+  -> Double-cliquez sur   sauvegarde-tms.bat
+     Une copie datee de tms.db est creee dans
+     Documents\TMS-Sauvegardes  (+ la liste des 10 dernieres).
+     Copiez ce dossier sur une cle USB ou dans Google Drive.
+
+VOTRE BASE
+  tms.db  =  toutes vos donnees (camions, chauffeurs, commandes,
+              trajets, factures, carburant, pieces, incidents, comptes).
+  Il est cree automatiquement au premier demarrage (donnees de demonstration).
+  Gardez-le dans ce dossier et ne le renommez jamais.
+  Pour changer d'ordinateur : copiez TOUT le dossier.
+
+CARTE
+  Fonds libres (Esri / OpenStreetMap), sans cle d'API, sans filigrane.
+  Boutons "Plan" et "Satellite" en haut a droite de la carte GPS.
+
+CONNEXION (compte de demonstration)
+  youssef@atlas.ma  /  atlas2026     -> a changer dans Parametres
+
+APRES UNE MISE A JOUR
+  Remplacez seulement tms-single.py, puis dans le navigateur :
+  Ctrl + Shift + R      (jamais toucher a tms.db)
+
+PYTHON
+  Requis : Python 3.10 ou plus  ->  https://www.python.org/downloads/
+  (cochez "Add python.exe to PATH" pendant l'installation)
+
+FICHIERS
+  TMS.bat               Demarrer
+  ARRETER-TMS.bat       Arreter
+  sauvegarde-tms.bat    Copie de securite
+  tms-single.py         L'application (backend + interface)
+  tms.db                Votre base de donnees
+  LIRE-MOI.txt          Ce fichier
+============================================================

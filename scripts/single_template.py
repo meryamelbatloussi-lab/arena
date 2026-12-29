@@ -32,8 +32,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.16-single"
+VERSION = "2.1.17-single"
 HERE = Path(__file__).resolve().parent
+
+# Lancement sans fenetre noire (pythonw.exe sous Windows) : stdout/stderr valent None.
+# Sans ce garde-fou, le premier print() planterait l'application.
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 # --------------------------------------------------------------------------
 # Frontend embarque (fichiers encodes en base64 par scripts/build_single.py)
