@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ====================================================================
-#  TMS 2.1.14 — lancement de la version WEB (frontend + backend)
+#  TMS — lancement de la version WEB (frontend + backend)
 #  ./demarrer-linux-mac.sh
 # ====================================================================
 set -e

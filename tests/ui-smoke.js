@@ -289,6 +289,25 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         "| total juste :", nums[2] === String(total), "(alertes :", total + ")");
     say("camembert camions      :", /Sans camion/.test(legendTrucks) ? "contient « Sans camion »" : "camions seuls",
         "| note hors camions :", /sans camion/.test(legendTrucks.toLowerCase()));
+
+    // alerte sur un chauffeur seul, puis sur un camion seul
+    const dri = JSON.parse(ev("JSON.stringify(drivers[0]||null)")), trk2 = JSON.parse(ev("JSON.stringify(trucks[0])"));
+    const setForm = (truckId, driverId, txt) => {
+      win.document.getElementById("al-truck").value = String(truckId);
+      win.document.getElementById("al-driver").value = String(driverId);
+      win.document.getElementById("al-text").value = txt;
+      win.document.getElementById("al-form").dispatchEvent(new win.Event("submit", { cancelable: true }));
+    };
+    setForm(0, dri.id, "Probleme chauffeur seul");
+    await sleep(900);
+    const chauffeurSeul = (win.tmsAlertsData() || []).some(a => /chauffeur seul/i.test(a.t) && !a.plate);
+    setForm(trk2.id, 0, "Probleme camion seul");
+    await sleep(900);
+    const camionSeul = (win.tmsAlertsData() || []).some(a => /camion seul/i.test(a.t) && a.plate === trk2.plate);
+    setForm(0, 0, "Probleme sans personne");
+    await sleep(400);
+    say("alerte chauffeur seul   :", chauffeurSeul, "| alerte camion seul :", camionSeul,
+        "| refus si aucun des deux :", /Choisissez un camion/i.test(win.document.getElementById("toast").textContent));
   }
 
   // --- rapports ---

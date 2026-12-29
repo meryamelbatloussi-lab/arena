@@ -78,6 +78,17 @@ def test_fichier_unique(base_url):
         assert c.get("/api/me", headers=H).json()["role"] == "admin"
         assert c.get("/api/trucks", headers={"Authorization": "Bearer faux.jeton"}).status_code == 401
 
+        # --- alertes : camion seul / chauffeur seul / aucun ---
+        assert c.post("/api/incidents", headers=H, json={"truck_id": 1, "type": "Panne",
+                                                         "text": "camion seul", "driver_id": None}).status_code == 201
+        drv = c.get("/api/drivers", headers=H).json()[0]
+        r = c.post("/api/incidents", headers=H, json={"type": "Retard", "text": "chauffeur seul",
+                                                     "driver_id": drv["id"]})
+        assert r.status_code == 201 and r.json()["truck_id"] is None
+        assert c.post("/api/incidents", headers=H, json={"type": "Autre", "text": "rien"}).status_code == 400
+        inc = c.get("/api/incidents", headers=H).json()
+        assert any(i["text"] == "chauffeur seul" and i["truck_id"] is None for i in inc)
+
         # --- maintenance : synthèse, plein, pièce ---
         m = c.get("/api/maintenance", headers=H).json()
         assert len(m) == 8 and {"plate", "km", "fuel_liters", "parts_count", "conso"} <= set(m[0])

@@ -1,4 +1,4 @@
-# TMS 2.1.14 — version WEB (frontend + backend)
+# TMS — version WEB (frontend + backend)
 
 Deux façons de faire tourner la même application :
 

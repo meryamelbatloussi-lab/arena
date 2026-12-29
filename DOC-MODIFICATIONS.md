@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.14)
+# TMS — Documentation des modifications (version 2.1.15)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -275,6 +275,33 @@ Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) 
 
 ---
 
+## 0 sedecies. Version 2.1.15 — alerte sur un **camion**, sur un **chauffeur**, ou sur les **deux**
+
+Dans **Alertes → Signaler un problème**, les deux listes proposent maintenant **« Aucun »** :
+
+| Champ | Choix possibles |
+|---|---|
+| **Camion (facultatif)** | « Aucun camion » ou un camion de la flotte (plaque + type) |
+| **Chauffeur (facultatif)** | « Aucun chauffeur » ou **tous** les chauffeurs (avec leur camion actuel) |
+
+On peut donc déclarer :
+
+- **un camion seul** (panne, pneu, document) → « Aucun chauffeur » ;
+- **un chauffeur seul** (comportement, retard, permis) → « Aucun camion » ;
+- **les deux** (accident, marchandise abîmée) ;
+- **ni l'un ni l'autre** → refusé avec le message *« Choisissez un camion, un chauffeur, ou les deux. »*.
+
+Détails pratiques :
+
+- **Choisir un camion propose automatiquement son chauffeur** ; vous pouvez remettre « Aucun chauffeur ».
+- Une alerte **sans camion** apparaît aussi dans le **rapport du chauffeur** (onglet Chauffeurs → 👤).
+- Dans la liste et sur le tableau de bord, le texte précise qui est concerné : *« Panne : camion 24680-A-9, … »*, *« Retard : chauffeur Mohamed Amrani, … »* ou les deux.
+- Les alertes liées à un chauffeur sans camion comptent dans la ligne « sans camion » du camembert **Top camions** et dans la catégorie **Incidents** de l'anneau **Top alertes**.
+
+Côté serveur, `POST /api/incidents` accepte donc `truck_id` **ou** `driver_id` (au moins un) et renvoie le nom du chauffeur dans `GET /api/incidents`.
+
+---
+
 ## 1. Chauffeurs : modifier, supprimer, rapport
 
 **Où :** menu **Chauffeurs** → cliquez un chauffeur dans la liste de gauche.
@@ -396,7 +423,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 465 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 468 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 

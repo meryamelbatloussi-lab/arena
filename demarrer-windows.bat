@@ -1,6 +1,6 @@
 @echo off
 REM ====================================================================
-REM  TMS 2.1.14 — lancement de la version WEB (frontend + backend)
+REM  TMS — lancement de la version WEB (frontend + backend)
 REM  Double-clic : cree l'environnement Python au premier lancement,
 REM  installe les dependances, remplit la base de demonstration,
 REM  puis demarre le serveur sur http://127.0.0.1:8000

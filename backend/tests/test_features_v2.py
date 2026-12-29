@@ -33,6 +33,23 @@ def test_nouveautes_api():
         assert c.delete(f"/api/trucks/{tr['id']}", headers=H).status_code == 200
         assert not any(x["id"] == tr["id"] for x in c.get("/api/trucks", headers=H).json())
 
+        # --- alertes : camion seul / chauffeur seul / les deux / aucun ---
+        trk = c.get("/api/trucks", headers=H).json()[0]
+        drv = c.get("/api/drivers", headers=H).json()[0]
+        r1 = c.post("/api/incidents", headers=H, json={"truck_id": trk["id"], "type": "Panne",
+                                                       "text": "camion seul", "driver_id": None})
+        assert r1.status_code == 201 and r1.json()["driver_id"] is None
+        r2 = c.post("/api/incidents", headers=H, json={"type": "Retard",
+                                                       "text": "chauffeur seul", "driver_id": drv["id"]})
+        assert r2.status_code == 201 and r2.json()["truck_id"] is None
+        r3 = c.post("/api/incidents", headers=H, json={"truck_id": trk["id"], "type": "Accident",
+                                                       "text": "les deux", "driver_id": drv["id"]})
+        assert r3.status_code == 201
+        assert c.post("/api/incidents", headers=H, json={"type": "Autre", "text": "rien"}).status_code == 400
+        inc = c.get("/api/incidents", headers=H).json()
+        assert any(i["text"] == "chauffeur seul" and i["truck_id"] is None for i in inc)
+        assert any(i.get("driver") for i in inc)                     # nom du chauffeur renvoyé
+
         # --- maintenance : plein de carburant + pièce + synthèse ---
         trk = c.get("/api/trucks", headers=H).json()[0]
         f = c.post("/api/fuel", headers=H, json={"truck_id": trk["id"], "date": d(1),

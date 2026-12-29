@@ -216,7 +216,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="TMS API", version="2.1.14", lifespan=lifespan)
+app = FastAPI(title="TMS API", version="2.1.15", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS", "*").split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -294,10 +294,10 @@ class InvoiceIn(BaseModel):
 
 
 class IncidentIn(BaseModel):
-    truck_id: int
+    truck_id: Optional[int] = None         # None (ou 0) : alerte sans camion
     type: str
     text: str
-    driver_id: Optional[int] = None       # par défaut le chauffeur du camion
+    driver_id: Optional[int] = None        # None : le chauffeur du camion (si camion)
 
 
 class FuelIn(BaseModel):
@@ -633,19 +633,30 @@ def pay(n: str, u=Depends(STAFF)):
 # ---------- incidents et alertes ----------
 @app.post("/api/incidents", status_code=201)
 def add_incident(b: IncidentIn, u=Depends(ANY)):
-    driver_id = b.driver_id
-    if driver_id is None:                       # par défaut : le chauffeur du camion
-        own = q("SELECT id FROM drivers WHERE truck_id=?", (b.truck_id,), one=True)
+    """Alerte sur un camion, sur un chauffeur, ou sur les deux (au moins un des deux)."""
+    truck_id = b.truck_id or None
+    driver_id = b.driver_id or None
+    if truck_id and not q("SELECT 1 FROM trucks WHERE id=?", (truck_id,), one=True):
+        raise HTTPException(404, "Camion introuvable")
+    if driver_id and not q("SELECT 1 FROM drivers WHERE id=?", (driver_id,), one=True):
+        raise HTTPException(404, "Chauffeur introuvable")
+    if truck_id and not driver_id and "driver_id" not in getattr(b, "model_fields_set", set()):
+        own = q("SELECT id FROM drivers WHERE truck_id=?", (truck_id,), one=True)   # ancien comportement
         driver_id = own["id"] if own else None
+    if not truck_id and not driver_id:
+        raise HTTPException(400, "Choisissez un camion ou un chauffeur")
     return {"id": q("INSERT INTO incidents(truck_id,driver_id,type,text,date) VALUES(?,?,?,?,?)",
-                    (b.truck_id, driver_id, b.type, b.text,
+                    (truck_id, driver_id, b.type, b.text,
                      dt.datetime.now().isoformat(timespec="minutes")), commit=True),
-            "driver_id": driver_id}
+            "driver_id": driver_id, "truck_id": truck_id}
 
 
 @app.get("/api/incidents")
 def incidents(u=Depends(STAFF)):
-    return q("SELECT i.*, k.plate FROM incidents i JOIN trucks k ON k.id=i.truck_id WHERE resolved=0")
+    return q("""SELECT i.*, k.plate, d.name AS driver FROM incidents i
+                LEFT JOIN trucks k ON k.id=i.truck_id
+                LEFT JOIN drivers d ON d.id=i.driver_id
+                WHERE resolved=0 ORDER BY i.date DESC, i.id DESC""")
 
 
 @app.post("/api/incidents/{iid}/resolve")

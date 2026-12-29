@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.14-single"
+VERSION = "2.1.15-single"
 HERE = Path(__file__).resolve().parent
 
 # --------------------------------------------------------------------------
@@ -751,22 +751,32 @@ def pay(m, data, user):
 
 @route("POST", r"/api/incidents")
 def add_incident(m, data, user):
+    """Alerte sur un camion, sur un chauffeur, ou sur les deux (au moins un des deux)."""
     need(user, *ALL_ROLES)
-    truck_id = integer(data, "truck_id", required=True)
+    truck_id = integer(data, "truck_id", 0, 0) or None      # 0 ou absent : alerte sans camion
     driver_id = integer(data, "driver_id", 0) or None
-    if driver_id is None:                    # par défaut : le chauffeur du camion
+    if truck_id and q("SELECT 1 FROM trucks WHERE id=?", (truck_id,), one=True) is None:
+        raise ApiError(404, "Camion introuvable")
+    if driver_id and q("SELECT 1 FROM drivers WHERE id=?", (driver_id,), one=True) is None:
+        raise ApiError(404, "Chauffeur introuvable")
+    if truck_id and not driver_id and "driver_id" not in data:   # ancien comportement : chauffeur du camion
         own = q("SELECT id FROM drivers WHERE truck_id=?", (truck_id,), one=True)
         driver_id = own["id"] if own else None
+    if not truck_id and not driver_id:
+        raise ApiError(400, "Choisissez un camion ou un chauffeur")
     return 201, {"id": q("INSERT INTO incidents(truck_id,driver_id,type,text,date) VALUES(?,?,?,?,?)",
                     (truck_id, driver_id, text(data, "type"), text(data, "text"),
                      dt.datetime.now().isoformat(timespec="minutes")), commit=True),
-                 "driver_id": driver_id}
+                 "driver_id": driver_id, "truck_id": truck_id}
 
 
 @route("GET", r"/api/incidents")
 def incidents(m, data, user):
     need(user, *STAFF_ROLES)
-    return q("SELECT i.*, k.plate FROM incidents i JOIN trucks k ON k.id=i.truck_id WHERE resolved=0")
+    return q("""SELECT i.*, k.plate, d.name AS driver FROM incidents i
+                LEFT JOIN trucks k ON k.id=i.truck_id
+                LEFT JOIN drivers d ON d.id=i.driver_id
+                WHERE i.resolved=0 ORDER BY i.date DESC, i.id DESC""")
 
 
 @route("POST", r"/api/incidents/(\d+)/resolve")

@@ -6,9 +6,11 @@ const addPage=(id,label,html)=>{
   document.querySelector(`nav a[data-page="${id}"]`).onclick=()=>{go(id);renderRep();renderAl();};};
 addPage("alertes",'Alertes <span id="al-n" class="tag bad"></span>',`
 <div class="head"><div><h1>Alertes</h1><p>Entretien, documents, retards, factures et problèmes signalés</p></div></div>
-<div class="box"><h2>Signaler un problème</h2><form class="form" id="al-form">
-<label>Camion<select id="al-truck"></select></label>
-<label>Chauffeur<select id="al-driver"></select></label>
+<div class="box"><h2>Signaler un problème</h2>
+<p class="sub">Sur un camion, sur un chauffeur, ou sur les deux — choisissez « Aucun » dans l'autre liste.</p>
+<form class="form" id="al-form">
+<label>Camion (facultatif)<select id="al-truck"></select></label>
+<label>Chauffeur (facultatif)<select id="al-driver"></select></label>
 <label>Type<select id="al-type"><option>Panne</option><option>Accident</option><option>Retard</option><option>Marchandise abîmée</option><option>Autre</option></select></label>
 <label>Description<input id="al-text" required placeholder="Que se passe-t-il ?"></label>
 <button class="btn" type="submit">Ajouter l’alerte</button></form></div>
@@ -24,8 +26,11 @@ const savePb=()=>{try{localStorage.setItem("tms-problems",JSON.stringify(pb));}c
 window.tmsProblems=()=>pb;                          // utilisé par le rapport chauffeur
 const alerts=()=>{const al=[];
   // chaque alerte porte sa catégorie (pour le camembert) et son camion (pour « Top camions »)
-  pb.forEach(p=>al.push({u:p.type==="Panne"||p.type==="Accident",cat:"Incidents",plate:p.plate,
-    t:`${p.type} : ${esc(p.plate)}, ${esc(p.text)} (${p.date})`,id:p.id}));
+  pb.forEach(p=>{
+    // qui est concerné : le camion, le chauffeur, ou les deux
+    const qui=[p.plate?`camion ${esc(p.plate)}`:null, p.driver?`chauffeur ${esc(p.driver)}`:null].filter(Boolean).join(" · ")||"sans camion";
+    al.push({u:p.type==="Panne"||p.type==="Accident",cat:"Incidents",plate:p.plate,
+      t:`${p.type} : ${qui}, ${esc(p.text)} (${p.date})`,id:p.id});});
   trucks.forEach(k=>{const s=left(k.service),a=left(k.ins);
     if(s<30)al.push({u:s<0,cat:"Entretien",plate:k.plate,t:`Entretien ${s<0?"dépassé":"dans "+s+" j"} : ${k.plate}`});
     if(a<30)al.push({u:a<0,cat:"Assurance",plate:k.plate,t:`Assurance ${a<0?"expirée":"expire dans "+a+" j"} : ${k.plate}`});});
@@ -38,34 +43,52 @@ const alerts=()=>{const al=[];
 window.tmsAlertsData=alerts;                       // utilisé par le tableau de bord des alertes
 function renderAl(){
   const al=alerts();$("al-n").textContent=al.length||"";
-  const sel=$("al-truck").value;$("al-truck").innerHTML=trucks.map(k=>`<option>${esc(k.plate)}</option>`).join("");if(sel)$("al-truck").value=sel;
+  const sel=$("al-truck").value;
+  $("al-truck").innerHTML='<option value="0">Aucun camion</option>'+
+    trucks.map(k=>`<option value="${k.id}">${esc(k.plate)}${k.type?" · "+esc(k.type):""}</option>`).join("");
+  if(sel && [...$("al-truck").options].some(o=>o.value===sel)) $("al-truck").value=sel;
   if($("al-driver")){
     const cur=$("al-driver").value;
-    $("al-driver").innerHTML='<option value="0">Chauffeur du camion</option>'+drivers.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("");
-    if(cur)$("al-driver").value=cur;
+    const lab=d=>{ if(!d.truck) return esc(d.name);
+      const k=trucks.find(t=>t.id===d.truck);
+      return esc(d.name)+(k?" · "+esc(k.plate):" · autre camion"); };
+    $("al-driver").innerHTML='<option value="0">Aucun chauffeur</option>'+
+      [...drivers].sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(d=>`<option value="${d.id}">${lab(d)}</option>`).join("");
+    if(cur && [...$("al-driver").options].some(o=>o.value===cur)) $("al-driver").value=cur;
   }
   $("al-list").innerHTML=al.map(a=>`<div class="alert"><span class="tag ${a.u?"bad":"retard"}">${a.u?"Urgent":"À suivre"}</span><span style="flex:1">${a.t}</span>${a.id?`<button class="btn ghost" data-ok="${a.id}">Résolu</button>`:""}</div>`).join("")||'<p class="empty">Aucune alerte.</p>';
   if (typeof window.tmsAlertsDash === "function") window.tmsAlertsDash();   // tableau de bord
+  // choisir un camion propose son chauffeur (on peut ensuite mettre « Aucun chauffeur »)
+  $("al-truck").onchange=()=>{const k=trucks.find(t=>t.id===(+$("al-truck").value||0));
+    const own=k?drivers.find(d=>d.truck===k.id):null;
+    $("al-driver").value=own?String(own.id):"0";};
   document.querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{
     if(Tms.on&&/^\d+$/.test(b.dataset.ok)){
       try{await Tms.resolveIncident(+b.dataset.ok);}catch(err){toast("Refusé : "+Tms.msg(err));return;}
     }
     pb=pb.filter(p=>String(p.id)!==String(b.dataset.ok));savePb();renderAl();});}
 $("al-form").onsubmit=async e=>{e.preventDefault();
-  const plate=$("al-truck").value,type=$("al-type").value,text=$("al-text").value.trim();
-  const driverId=$("al-driver")?+$("al-driver").value:0;
-  const k=trucks.find(t=>t.plate===plate);
-  let id=Date.now(),driver=driverId;
+  const type=$("al-type").value,text=$("al-text").value.trim();
+  const truckId=+$("al-truck").value||0;                 // 0 = alerte sans camion
+  let driverId=$("al-driver")?+$("al-driver").value:0;   // 0 = alerte sans chauffeur
+  const k=trucks.find(t=>t.id===truckId);
+  if(!truckId && !driverId){toast("Choisissez un camion, un chauffeur, ou les deux.");return;}
+  let id=Date.now();
   if(Tms.on){
-    try{const r=await Tms.createIncident({truckId:k?k.id:0,type,text,driverId:driverId||null});id=r.id;driver=r.driver_id||driverId;}
+    try{const r=await Tms.createIncident({truckId:truckId||0,type,text,driverId:driverId||null});
+      id=r.id;if(!driverId&&r.driver_id)driverId=r.driver_id;}          // chauffeur du camion par défaut
     catch(err){toast("Refusé : "+Tms.msg(err));return;}
-  }else if(!driver&&k){const own=drivers.find(d=>d.truck===k.id);driver=own?own.id:0;}
-  pb.push({id,plate,type,text,driver,date:new Date().toLocaleString("fr-FR")});
-  savePb();$("al-text").value="";renderAl();toast("Alerte ajoutée");};
+  }else if(!driverId&&k){const own=drivers.find(d=>d.truck===k.id);driverId=own?own.id:0;}
+  const drv=drivers.find(d=>d.id===driverId);
+  pb.push({id,plate:k?k.plate:null,driver:drv?drv.name:null,type,text,driver_id:driverId||null,
+           date:new Date().toLocaleString("fr-FR")});
+  savePb();$("al-text").value="";renderAl();
+  toast(truckId&&driverId?"Alerte ajoutée (camion + chauffeur)":truckId?"Alerte ajoutée (camion)":"Alerte ajoutée (chauffeur)");};
 
 // Appelée par api.js avec les incidents non résolus du serveur.
 window.loadProblems=inc=>{
-  pb=inc.map(i=>({id:i.id,plate:i.plate,type:i.type,text:i.text,date:i.date}));
+  pb=inc.map(i=>({id:i.id,plate:i.plate,driver:i.driver||null,driver_id:i.driver_id||null,
+                  type:i.type,text:i.text,date:i.date}));
   savePb();if(typeof renderAl==="function")renderAl();};
 
 // ---------- Rapports ----------
