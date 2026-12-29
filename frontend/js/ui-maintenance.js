@@ -27,27 +27,104 @@
   }
 
   /* ---------------- rendu ---------------- */
+  /* ---------------- tableau de bord (cartes + mini-graphiques) ---------------- */
+  const sumBy = (arr, f) => arr.reduce((a, x) => a + (f(x) || 0), 0);
+  const niceMax = v => {
+    if (!v) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    return Math.ceil(v / p) * p;
+  };
+
+  // graphique en SVG (aucune librairie : fonctionne hors ligne)
+  function svgChart(vals, color, kind) {
+    const W = 320, H = 112, padL = 26, padR = 6, padT = 10, padB = 14;
+    const max = niceMax(Math.max(...vals, 0));
+    const n = Math.max(vals.length, 2);
+    const x = i => padL + i * (W - padL - padR) / (n - 1);
+    const y = v => H - padB - (v / max) * (H - padT - padB);
+    const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+    const grid = [0, .5, 1].map(k => {
+      const yy = (H - padB - k * (H - padT - padB)).toFixed(1);
+      return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="#EDF1F5" stroke-width="1"/>` +
+        `<text x="${padL - 5}" y="${(+yy + 3).toFixed(1)}" text-anchor="end" font-size="8" fill="#9AA6B2">${nb(Math.round(max * k))}</text>`;
+    }).join("");
+    const area = kind === "area"
+      ? `<polygon points="${padL},${H - padB} ${pts.join(" ")} ${x(vals.length - 1).toFixed(1)},${H - padB}" fill="${color}" opacity=".16"/>`
+      : "";
+    const line = `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const dots = kind === "area" ? ""
+      : vals.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.3" fill="#fff" stroke="${color}" stroke-width="1.6"/>`).join("");
+    return `<svg class="dsvg" viewBox="0 0 ${W} ${H}" role="img">${grid}${area}${line}${dots}</svg>`;
+  }
+
   function kpis() {
+    const host = $("mt-kpis");
+    if (!host) return;
     const s = MT.summary;
-    const km = s.reduce((a, x) => a + (x.km || 0), 0);
-    const litres = s.reduce((a, x) => a + (x.fuel_liters || 0), 0);
-    const cFuel = s.reduce((a, x) => a + (x.fuel_cost || 0), 0);
-    const cParts = s.reduce((a, x) => a + (x.parts_cost || 0), 0);
-    const nParts = s.reduce((a, x) => a + (x.parts_count || 0), 0);
-    // consommation moyenne pondérée : litres / km suivis par les pleins
-    let L = 0, K = 0;
+    const km = sumBy(s, x => x.km);
+    const litres = sumBy(s, x => x.fuel_liters);
+    const cFuel = sumBy(s, x => x.fuel_cost);
+    const cParts = sumBy(s, x => x.parts_cost);
+    const nParts = sumBy(s, x => x.parts_count);
+    let L = 0, K = 0;                    // K = kilomètres réellement suivis par les pleins
     s.forEach(x => { if (x.conso != null && x.fuel_liters && x.conso > 0) { L += x.fuel_liters; K += x.fuel_liters / x.conso * 100; } });
-    const consoMoy = K > 0 ? (L / K * 100) : null;
-    const proches = s.filter(x => { const d = days(x.service); return d !== null && d <= 30; }).length;
-    const cards = [
-      ["Kilométrage flotte", nb(km) + " km", s.length + " camions"],
-      ["Carburant consommé", nb(litres) + " L", mad(cFuel)],
-      ["Consommation moyenne", consoMoy ? nb(consoMoy) + " L/100" : "—", "sur les pleins enregistrés"],
-      ["Pièces de rechange", String(nParts), mad(cParts)],
-      ["Entretien à prévoir", String(proches), "sous 30 jours"],
-    ];
-    $("mt-kpis").innerHTML = cards.map(([t, v, s2]) =>
-      `<div class="kpi"><small>${t}</small><b>${v}</b><span>${s2}</span></div>`).join("");
+    const consoMoy = K > 0 ? L / K * 100 : null;
+    const coutKm = K > 0 ? (cFuel + cParts) / K : null;
+    const retard = s.filter(x => { const d = days(x.service); return d !== null && d < 0; }).length;
+    const proche = s.filter(x => { const d = days(x.service); return d !== null && d >= 0 && d <= 30; }).length;
+    const aJour = s.length ? Math.round((s.length - retard) / s.length * 100) : 0;
+
+    let eco = 0, norm = 0, haut = 0;     // tranches de consommation
+    s.forEach(x => { const c = x.conso; if (c == null) return; if (c < 30) eco++; else if (c <= 40) norm++; else haut++; });
+    const totT = (eco + norm + haut) || 1;
+    const pE = Math.round(eco / totT * 100), pN = Math.round(norm / totT * 100), pH = 100 - pE - pN;
+
+    // 8 dernières semaines de pleins
+    const mon = new Date(todayISO() + "T00:00:00");
+    mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    const start = new Date(mon); start.setDate(mon.getDate() - 7 * 7);
+    const bL = Array(8).fill(0), bC = Array(8).fill(0);
+    (MT.fuel || []).forEach(f => {
+      const dt = new Date(String(f.date || "").slice(0, 10) + "T00:00:00");
+      if (isNaN(dt) || dt < start) return;
+      const i = Math.floor((dt - start) / (7 * 864e5));
+      if (i >= 0 && i < 8) { bL[i] += f.liters || 0; bC[i] += f.price || 0; }
+    });
+    const wLab = i => { const d = new Date(start); d.setDate(d.getDate() + 7 * i); return "sem. " + d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }); };
+    const gaugeLen = Math.PI * 54;
+
+    const card = (t, v, sub) => `<div class="dcard"><div class="dcap">${t}</div><div class="dnum">${v}</div><div class="dsub">${sub || ""}</div></div>`;
+    const chart = (t, sub, svg, axis) =>
+      `<div class="dcard wc"><div class="dcap">${t}</div><div class="dsub">${sub}</div>${svg}
+       <div class="daxis"><span>${axis[0]}</span><span>${axis[1]}</span></div></div>`;
+
+    host.innerHTML = [
+      card("Kilométrage flotte", nb(km) + " km", s.length + " camions suivis"),
+      card("Carburant consommé", nb(litres) + " L", mad(cFuel)),
+      card("Consommation moyenne", consoMoy ? nb(consoMoy) + " L/100" : "—", "litres / km suivis"),
+      card("Pièces de rechange", String(nParts), mad(cParts)),
+      card("Coût au kilomètre", coutKm ? nb2(coutKm) + " MAD/km" : "—", "carburant + pièces"),
+      card("Entretien à prévoir", String(proche + retard), (retard ? retard + " en retard · " : "") + "sous 30 jours"),
+      `<div class="dcard"><div class="dcap">Entretiens à jour</div>
+        <svg viewBox="0 0 160 98" class="dgauge"><defs>
+          <linearGradient id="mt-gauge" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#E9A23B"/><stop offset="1" stop-color="#3E9FB8"/></linearGradient></defs>
+          <path d="M 26 74 A 54 54 0 0 1 134 74" fill="none" stroke="#E9EEF3" stroke-width="13" stroke-linecap="round"/>
+          <path d="M 26 74 A 54 54 0 0 1 134 74" fill="none" stroke="url(#mt-gauge)" stroke-width="13" stroke-linecap="round"
+                stroke-dasharray="${(gaugeLen * aJour / 100).toFixed(1)} ${gaugeLen.toFixed(1)}"/>
+          <text x="80" y="66" text-anchor="middle" font-size="25" font-weight="600" fill="#2E5C8A">${aJour}%</text>
+          <text x="80" y="84" text-anchor="middle" font-size="9" fill="#93A1AE">des camions à jour</text></svg></div>`,
+      `<div class="dcard"><div class="dcap">Répartition par consommation</div>
+        <div class="dsub">camions par tranche de litres / 100 km</div>
+        <div class="dstack"><i style="width:${pE}%;background:#2E5C8A"></i><i style="width:${pN}%;background:#3E9FB8"></i><i style="width:${pH}%;background:#E9A23B"></i></div>
+        <div class="dleg">
+          <div><span style="background:#2E5C8A"></span>Économe &lt; 30 <b>${pE}%</b><small>${eco}</small></div>
+          <div><span style="background:#3E9FB8"></span>Normal 30–40 <b>${pN}%</b><small>${norm}</small></div>
+          <div><span style="background:#E9A23B"></span>Élevée &gt; 40 <b>${pH}%</b><small>${haut}</small></div>
+        </div></div>`,
+      chart("Carburant par semaine", "litres des 8 dernières semaines", svgChart(bL, "#3E9FB8", "line"), [wLab(0), wLab(7)]),
+      chart("Coût carburant par semaine", "MAD des 8 dernières semaines", svgChart(bC, "#2E5C8A", "area"), [wLab(0), wLab(7)]),
+    ].join("");
   }
 
   function truckRow(x) {

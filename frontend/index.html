@@ -158,6 +158,26 @@ nav{background:#fff;border-right:1px solid var(--line)}
 nav a{color:#44546A}nav a:hover{background:var(--bg)}
 nav a.on{background:var(--blue-l);color:var(--blue-d);border-left-color:var(--blue)}
 .me{color:var(--muted);border-top-color:var(--line)}.brand img{display:block;width:100%}
+
+/* ---- tableau de bord maintenance (cartes + mini-graphiques) ---- */
+.mdash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.dcard{background:var(--white);border:1px solid #E7ECF2;border-radius:10px;padding:14px 16px;min-width:0;
+  box-shadow:0 1px 2px rgba(21,45,70,.05)}
+.dcap{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:#7C8A99;font-weight:600;line-height:1.35}
+.dnum{font-size:30px;line-height:1.15;margin-top:9px;color:#2E5C8A;font-family:"Bricolage Grotesque",sans-serif;font-weight:600}
+.dsub{font-size:11.5px;color:#93A1AE;margin-top:5px}
+.dcard.wc{grid-column:span 2}
+.dsvg{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}
+.daxis{display:flex;justify-content:space-between;font-size:10px;color:#9AA6B2;margin-top:3px}
+.dstack{display:flex;height:13px;border-radius:7px;overflow:hidden;margin:18px 0 10px;background:#EDF1F5}
+.dstack i{display:block;height:100%}
+.dleg>div{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#5A6B7F;margin-top:6px}
+.dleg>div>span{width:9px;height:9px;border-radius:2px;flex:0 0 9px}
+.dleg b{margin-left:auto;color:#2E5C8A;font-size:12px;font-weight:600}
+.dleg small{color:#9AA6B2;font-size:10.5px;min-width:14px;text-align:right}
+.dgauge{display:block;width:100%;max-width:196px;margin:8px auto 0;height:auto}
+@media(max-width:1080px){.mdash{grid-template-columns:repeat(2,minmax(0,1fr))}.dcard.wc{grid-column:span 2}}
+@media(max-width:640px){.mdash{grid-template-columns:1fr}.dcard.wc{grid-column:span 1}.dnum{font-size:26px}}
 </style>
 <style>
 nav{background:linear-gradient(180deg,#E3F3FC,#CFE9F8);border-right:1px solid #B9DDF2}
@@ -246,7 +266,7 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" id="mt-fuel-btn">+ Plein de carburant</button>
         <button class="btn ghost" id="mt-part-btn">+ Pièce / réparation</button></div></div>
-    <div class="kpis" id="mt-kpis" style="margin-bottom:16px"></div>
+    <div class="mdash" id="mt-kpis"></div>
     <div class="box" id="mt-fuel-box" style="display:none"><h2>Nouveau plein</h2><form class="form" id="mt-fuel-form">
       <label>Camion<select id="mt-f-truck"></select></label>
       <label>Date<input id="mt-f-date" type="date" required></label>
@@ -298,12 +318,12 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
 <div class="modal hide" id="modal"><div class="modal-box"><button class="mx" id="modal-x" type="button" aria-label="Fermer">✕</button><div id="modal-body"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/api.js?v=2.1.9"></script>
-<script src="js/app.js?v=2.1.9"></script>
-<script src="js/ui-panel.js?v=2.1.9"></script>
-<script src="js/ui-drivers-photos.js?v=2.1.9"></script>
-<script src="js/ui-vehicles.js?v=2.1.9"></script>
-<script src="js/ui-reports.js?v=2.1.9"></script>
-<script src="js/ui-maintenance.js?v=2.1.9"></script>
+<script src="js/api.js?v=2.1.10"></script>
+<script src="js/app.js?v=2.1.10"></script>
+<script src="js/ui-panel.js?v=2.1.10"></script>
+<script src="js/ui-drivers-photos.js?v=2.1.10"></script>
+<script src="js/ui-vehicles.js?v=2.1.10"></script>
+<script src="js/ui-reports.js?v=2.1.10"></script>
+<script src="js/ui-maintenance.js?v=2.1.10"></script>
 </body>
 </html>

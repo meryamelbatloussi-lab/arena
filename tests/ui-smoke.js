@@ -196,7 +196,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     win.go("maintenance");
     await sleep(1200);
     const rows = win.document.querySelectorAll("#mt-body tr").length;
-    const kpis = win.document.querySelectorAll("#mt-kpis .kpi").length;
+    const cards = win.document.querySelectorAll("#mt-kpis .dcard").length;
+    const nums = win.document.querySelectorAll("#mt-kpis .dnum").length;
+    const charts = win.document.querySelectorAll("#mt-kpis svg.dsvg").length;
+    const gauge = win.document.querySelectorAll("#mt-kpis svg.dgauge").length;
+    const stack = win.document.querySelectorAll("#mt-kpis .dstack i").length;
+    const dashTxt = (win.document.getElementById("mt-kpis").textContent || "").replace(/\s+/g, " ").trim();
     win.document.querySelector("#mt-fuel-btn").click();
     const formVisible = win.document.querySelector("#mt-fuel-box").style.display === "block";
     const before = win.document.querySelectorAll("#mt-fuels tr").length;
@@ -207,9 +212,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     win.document.querySelector("#mt-fuel-form").dispatchEvent(new win.Event("submit"));
     await sleep(1200);
     const after = win.document.querySelectorAll("#mt-fuels tr").length;
-    say("maintenance           :", rows, "camions | kpis :", kpis,
-        "| formulaire :", formVisible, "| plein ajouté :", after > before,
-        before, "->", after, "|", win.document.getElementById("toast").textContent);
+    say("maintenance           :", rows, "camions | formulaire :", formVisible,
+        "| plein ajouté :", after > before, before, "->", after, "|", win.document.getElementById("toast").textContent);
+    say("tableau de bord       :", cards, "cartes |", nums, "chiffres |", charts, "graphiques |",
+        "jauge :", gauge === 1, "| barre :", stack === 3,
+        "| conso/répartition :", /CONSOMMATION MOYENNE/i.test(dashTxt) && /RÉPARTITION PAR CONSOMMATION/i.test(dashTxt),
+        "| coût/km :", /COÛT AU KILOMÈTRE/i.test(dashTxt));
   }
 
   // --- recherche dans la flotte et chez les chauffeurs ---

@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.9)
+# TMS — Documentation des modifications (version 2.1.10)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -175,6 +175,31 @@ Une **nouvelle page dédiée**, dans le menu (entre *Itinéraire* et *Facturatio
 
 ---
 
+## 0 undecies. Version 2.1.10 — tableau de bord « Maintenance » (style cartes + graphiques)
+
+La page **Maintenance** commence maintenant par un **vrai tableau de bord** (le même style que les tableaux de bord de gestion) : chaque information est une **carte blanche** avec un titre discret en capitales, un **grand chiffre bleu** et une précision en petit.
+
+| Carte | Ce qu'elle affiche |
+|---|---|
+| **Kilométrage flotte** | total des kilomètres + nombre de camions suivis |
+| **Carburant consommé** | litres achetés + montant en MAD |
+| **Consommation moyenne** | **L/100 km** pondérés (litres ÷ kilomètres suivis) |
+| **Pièces de rechange** | nombre de pièces + coût |
+| **Coût au kilomètre** | **(carburant + pièces) ÷ km** en MAD/km |
+| **Entretien à prévoir** | camions à passer sous 30 jours (+ ceux **en retard**) |
+| **Entretiens à jour** | **jauge semi-circulaire** en % (camions dont le prochain entretien n'est pas dépassé) |
+| **Répartition par consommation** | **barre empilée** en 3 tranches — *Économe < 30*, *Normal 30–40*, *Élevée > 40* L/100 — avec le % et le nombre de camions |
+| **Carburant par semaine** | **courbe** des litres des 8 dernières semaines |
+| **Coût carburant par semaine** | **aire** des MAD des 8 dernières semaines |
+
+- Les graphiques sont dessinés **en SVG** : ils s'affichent **même sans internet** (aucune librairie à charger).
+- Le tableau par camion, les formulaires **+ Plein / + Pièce** et les historiques sont **inchangés** sous le tableau de bord.
+- Mise en page **4 colonnes** sur ordinateur, **2** sur tablette, **1** sur téléphone.
+
+Rien d'autre n'a été modifié dans l'application.
+
+---
+
 ## 1. Chauffeurs : modifier, supprimer, rapport
 
 **Où :** menu **Chauffeurs** → cliquez un chauffeur dans la liste de gauche.
@@ -296,7 +321,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 442 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 451 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 
@@ -317,7 +342,7 @@ Résultat : `tms-single.py` (≈ 442 Ko) recréé et vérifié (il doit compiler
 | `frontend/js/api.js` | nouvelles routes (drivers PUT/DELETE/report), `deadline`, `driver_id` |
 | `frontend/js/ui-reports.js` | chauffeur concerné dans un incident, alertes de délai |
 | `frontend/js/ui-vehicles.js` | liste des types issue du catalogue (tonnage) |
-| `frontend/js/ui-maintenance.js` | **(2.1.9)** page Maintenance : indicateurs, tableau par camion, formulaires plein/pièce, historiques |
+| `frontend/js/ui-maintenance.js` | **(2.1.9/2.1.10)** page Maintenance : tableau de bord (cartes, jauge, barre empilée, courbes SVG), tableau par camion, formulaires plein/pièce, historiques |
 | `frontend/img/type-*.jpg` | 8 photos des types de flotte (embarquées dans le fichier unique) |
 | `backend/main.py` | schéma + migration, routes chauffeur, délai, incidents avec chauffeur |
 | `scripts/single_template.py` | idem côté serveur mono-fichier (les images sont servies) |
