@@ -79,6 +79,11 @@ th{font-size:12px;color:var(--muted);font-weight:500}
 /* gps */
 .gps{display:grid;grid-template-columns:1fr 290px;gap:14px}
 #map{height:540px;border:1px solid var(--line);border-radius:6px;z-index:0}
+.mapbox{position:relative}
+.maptype{position:absolute;top:10px;right:10px;z-index:500;display:flex;gap:0;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.15);font-family:inherit}
+.maptype button{border:0;background:#fff;padding:6px 12px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit}
+.maptype button:hover{background:#F2F6F9;color:var(--blue-d)}
+.maptype button.on{background:var(--blue-d);color:#fff}
 .gcard{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
 .gcard:hover{border-color:var(--blue)}.gcard small{display:block;color:var(--muted);margin-top:3px}
 .gcard div{display:flex;justify-content:space-between;align-items:center}
@@ -277,7 +282,16 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
 
   <div class="page" id="p-gps">
     <div class="head"><div><h1>Suivi GPS</h1><p>Position des camions, mise à jour toutes les 2,5 secondes (simulation)</p></div></div>
-    <div class="gps"><div id="map"></div><div id="g-list"></div></div>
+    <div class="gps">
+      <div class="mapbox">
+        <div id="map"></div>
+        <div class="maptype" id="map-type">
+          <button type="button" class="on" data-type="plan">Plan</button>
+          <button type="button" data-type="sat">Satellite</button>
+        </div>
+      </div>
+      <div id="g-list"></div>
+    </div>
   </div>
 
   <div class="page" id="p-chauffeurs">
@@ -348,13 +362,13 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
 <div class="modal hide" id="modal"><div class="modal-box"><button class="mx" id="modal-x" type="button" aria-label="Fermer">✕</button><div id="modal-body"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/api.js?v=2.1.15"></script>
-<script src="js/app.js?v=2.1.15"></script>
-<script src="js/ui-panel.js?v=2.1.15"></script>
-<script src="js/ui-drivers-photos.js?v=2.1.15"></script>
-<script src="js/ui-vehicles.js?v=2.1.15"></script>
-<script src="js/ui-reports.js?v=2.1.15"></script>
-<script src="js/ui-alerts-dash.js?v=2.1.15"></script>
-<script src="js/ui-maintenance.js?v=2.1.15"></script>
+<script src="js/api.js?v=2.1.16"></script>
+<script src="js/app.js?v=2.1.16"></script>
+<script src="js/ui-panel.js?v=2.1.16"></script>
+<script src="js/ui-drivers-photos.js?v=2.1.16"></script>
+<script src="js/ui-vehicles.js?v=2.1.16"></script>
+<script src="js/ui-reports.js?v=2.1.16"></script>
+<script src="js/ui-alerts-dash.js?v=2.1.16"></script>
+<script src="js/ui-maintenance.js?v=2.1.16"></script>
 </body>
 </html>

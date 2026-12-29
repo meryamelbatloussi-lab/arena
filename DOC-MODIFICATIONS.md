@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.15)
+# TMS — Documentation des modifications (version 2.1.16)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -275,6 +275,29 @@ Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) 
 
 ---
 
+## 0 duodevicies. Version 2.1.16 — carte **gratuite sans clé d'API** (Plan / Satellite)
+
+Le fournisseur de tuiles CARTO demande désormais une clé d'API : la carte affichait le filigrane
+« **API KEY REQUIRED** ». Le fond de carte est remplacé par des fournisseurs **libres, sans inscription** :
+
+| Ordre | Fond « Plan » | Fond « Satellite » |
+|---|---|---|
+| 1 | **Esri World Street Map** (gratuit, sans clé) | **Esri World Imagery** (photo satellite) |
+| 2 | OSM-France HOT | Esri World Street Map (repli) |
+| 3 | OpenStreetMap | — |
+| 4 | CARTO (dernier recours) | — |
+
+- **Bascule « Plan / Satellite »** en haut à droite de la carte **Suivi GPS** (sur fond blanc, à côté du zoom).
+- **Repli automatique** : si un fournisseur ne répond pas (5 tuiles en erreur), on passe au suivant —
+  la carte reste utilisable ; sans aucun réseau, la page Itinéraire dessine toujours le tracé simplifié.
+- La carte **Itinéraire** utilise la même liste (Esri en premier).
+- Correction au passage : `map.invalidateSize()` n'est plus appelé si Leaflet n'a pas pu être chargé
+  (plus d'erreur JS quand la carte est indisponible).
+
+Crédits affichés automatiquement par Leaflet en bas de carte : © Esri, HERE, Garmin, OpenStreetMap.
+
+---
+
 ## 0 sedecies. Version 2.1.15 — alerte sur un **camion**, sur un **chauffeur**, ou sur les **deux**
 
 Dans **Alertes → Signaler un problème**, les deux listes proposent maintenant **« Aucun »** :
@@ -423,7 +446,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 468 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 471 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 

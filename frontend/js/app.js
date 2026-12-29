@@ -141,7 +141,7 @@ function go(p){
   document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.page===p));
   $("app").classList.toggle("plan",p==="planning");
   if(p==="dashboard")renderDash();
-  if(p==="gps"){initMap();setTimeout(()=>{map.invalidateSize();renderMap();},60);}
+  if(p==="gps"){initMap();setTimeout(()=>{if(map){map.invalidateSize();renderMap();}},60);}
 }
 document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>go(a.dataset.page));
 
@@ -291,18 +291,52 @@ const ll=k=>{const g=gps[k.id];if(g&&g.pos)return g.pos;
 // ----- COMMENT INSÉRER UNE CARTE (Leaflet) -----
 // 1) <link> + <script> de Leaflet dans le <head>   2) <div id="map"> avec une hauteur CSS
 // 3) L.map("map").setView([lat,lng],zoom) + L.tileLayer(...)   4) L.marker([lat,lng]).addTo(layer)
-function initMap(){if(map)return;
+function initMap(){
+  const box=$("map-type");                    // boutons Plan / Satellite (indépendants de Leaflet)
+  if(box&&!box.dataset.wired){box.dataset.wired="1";
+    box.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      box.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+      addBase(b.dataset.type);});}
+  if(map)return;
   if(typeof L==="undefined"){                 // pas d'internet : Leaflet absent
     $("map").innerHTML='<p class="empty">Carte indisponible : Leaflet n\'a pas pu être chargé (connexion internet requise).</p>';
     return;}
   map=L.map("map").setView([31.3,-8.8],7);
-  // CARTO d'abord (OpenStreetMap bloque les serveurs « datacenter »), repli OSM si erreur
-  const carto=L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    {subdomains:"abcd",maxZoom:19,attribution:"© OpenStreetMap · © CARTO"}).addTo(map);
-  let err=0,repli=false;
-  carto.on("tileerror",()=>{if(++err===5&&!repli){repli=true;map.removeLayer(carto);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);}});
+  addBase("plan");
   layer=L.layerGroup().addTo(map);}
+
+/* Fonds de carte LIBRES, sans clé d'API et sans filigrane.
+   Esri (ArcGIS Online) d'abord, puis OpenStreetMap / OSM-France, puis CARTO en dernier recours.
+   Chaque fond essaie le suivant après 5 tuiles en erreur : la carte reste lisible même si un
+   fournisseur tombe. */
+const TILES={
+  plan:[
+    {u:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+     a:"© Esri, HERE, Garmin, OpenStreetMap"},
+    {u:"https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",a:"© OpenStreetMap · HOT"},
+    {u:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",a:"© OpenStreetMap"},
+    {u:"https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",sub:"abcd",a:"© OpenStreetMap · © CARTO"}],
+  sat:[
+    {u:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+     a:"© Esri, Maxar, Earthstar Geographics"},
+    {u:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+     a:"© Esri, HERE, Garmin, OpenStreetMap"}]};
+let baseKind="plan",baseLayer=null;
+function addBase(kind){
+  baseKind=kind||baseKind;
+  setBaseLayer(0);
+}
+function setBaseLayer(i){
+  if(!map)return;
+  if(baseLayer){map.removeLayer(baseLayer);baseLayer=null;}
+  const n=TILES[baseKind], c=n[Math.min(i,n.length-1)];
+  baseLayer=L.tileLayer(c.u,{maxZoom:19,attribution:c.a,subdomains:c.sub||"abc"}).addTo(map);
+  let err=0;
+  baseLayer.on("tileerror",()=>{                       // ce fournisseur ne répond pas
+    if(++err<5)return;err=0;
+    if(i<n.length-1)setBaseLayer(i+1);                 // on passe au suivant
+  });
+}
 const COL={route:"#00679A",retard:"#C98A0B",livre:"#5B6B7A",planifie:"#7A8797"};
 function renderMap(){if(!map)return;layer.clearLayers();
   trucks.forEach(k=>{const g=gps[k.id],st=g.trip?g.trip.status:"planifie";

@@ -254,13 +254,17 @@ const dur = h => { const m = Math.round(h*60); return Math.floor(m/60)+" h "+Str
 const llOf = name => CITIES[name];
 
 /* ---------- carte : Leaflet + fonds de tuiles, et tracé de secours sans internet ---------- */
-// OpenStreetMap bloque les serveurs « datacenter » (message « Access blocked ») : on essaie
-// d'abord CARTO, puis OSM, et si aucune tuile n'arrive on dessine un tracé simplifié.
+// Fonds de carte LIBRES (sans clé d'API) : Esri, puis OSM-France, puis OSM, puis CARTO.
+// Si aucun ne répond (pas d'internet), on dessine le tracé simplifié.
 const TILESETS = [
-  {url:"https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-   opt:{subdomains:"abcd",maxZoom:19,attribution:"© OpenStreetMap · © CARTO"}},
+  {url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+   opt:{maxZoom:19,attribution:"© Esri, HERE, Garmin, OpenStreetMap"}},
+  {url:"https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
+   opt:{maxZoom:19,attribution:"© OpenStreetMap · HOT"}},
   {url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",
    opt:{maxZoom:19,attribution:"© OpenStreetMap"}},
+  {url:"https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+   opt:{subdomains:"abcd",maxZoom:19,attribution:"© OpenStreetMap · © CARTO"}},
 ];
 let rmap=null, rlayer=null, rTiles=null, tileset=0, tileErr=0, schemaOnly=false;
 

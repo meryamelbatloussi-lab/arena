@@ -314,6 +314,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   win.go("rapports");
   say("lignes de rapports     :", win.document.querySelectorAll("#rp-body tr").length);
 
+  // --- carte GPS : fonds libres sans clé d'API + bascule Plan / Satellite ---
+  {
+    win.go("gps");
+    await sleep(600);
+    const btns = [...win.document.querySelectorAll("#map-type button")];
+    const actif = () => btns.filter(b => b.classList.contains("on")).map(b => b.textContent.trim()).join(",");
+    const avant = actif();
+    if (btns[1]) btns[1].click();
+    await sleep(200);
+    const apres = actif();
+    if (btns[0]) btns[0].click();
+    await sleep(200);
+    say("carte GPS              :", btns.length, "boutons |", "départ =", avant, "| après clic Satellite =", apres,
+        "| retour Plan =", actif());
+  }
+
   // --- persistance : on recharge la page, les données doivent revenir du serveur ---
   const dom2 = await JSDOM.fromURL(BASE + "/", {
     runScripts: "dangerously", resources: "usable", pretendToBeVisual: true, virtualConsole: vc,
