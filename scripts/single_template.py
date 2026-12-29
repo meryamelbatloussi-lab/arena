@@ -218,11 +218,13 @@ def init_db():
         if not c.execute("SELECT 1 FROM fuel").fetchone():       # carburant + pieces de demo
             for k in c.execute("SELECT id, type, km, tonnage FROM trucks ORDER BY id").fetchall():
                 conso = 18 + (k["tonnage"] or 10) * 0.9               # L/100 km environ
-                for off, part in ((12, 1.0), (4, 0.34)):
-                    litres = round(round(conso * 900 / 100) * part, 1)
+                dist = 4000                                            # km entre le 1er et le dernier plein
+                total = round(conso * dist / 100)                       # litres consommes sur ces km
+                for off, part, dk in ((15, 0.55, dist), (4, 0.45, 0)):
+                    litres = round(total * part, 1)
                     c.execute("INSERT INTO fuel(truck_id,date,liters,price,km,note) VALUES(?,?,?,?,?,?)",
                               (k["id"], d(-off), litres, round(litres * 13.4, 2),
-                               (k["km"] or 0) - int(900 * part), "Plein gasoil"))
+                               max(0, (k["km"] or 0) - dk), "Plein gasoil"))
                 c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
                           (k["id"], d(-30), "Vidange + filtre à huile", 1, 850,
                            (k["km"] or 0) - 3200, "Entretien périodique"))
