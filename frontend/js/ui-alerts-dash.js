@@ -57,11 +57,12 @@
       .map(([k, n]) => ({ k, n, color: COLORS[k] || COLORS.Autres }));
     const byTruck = {};
     A.forEach(a => { if (a.plate) byTruck[a.plate] = (byTruck[a.plate] || 0) + 1; });
-    const others = A.filter(a => !a.plate).length;
-    const trk = Object.entries(byTruck).sort((x, y) => y[1] - x[1]).slice(0, 7)
+    // camions uniquement : les alertes sans camion (factures, permis, commandes)
+    // sont affichées à part, en une ligne, pour ne pas écraser le camembert
+    const sansCamion = A.filter(a => !a.plate).length;
+    const trk = Object.entries(byTruck).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, 8)
       .map(([k, n], i) => ({ k, n, color: TRUCK_COLORS[i % TRUCK_COLORS.length] }));
-    if (others) trk.push({ k: "Sans camion", n: others, color: COLORS.Autres });
-    return { total: A.length, crit, med: A.length - crit, cats, trk };
+    return { total: A.length, crit, med: A.length - crit, cats, trk, sansCamion };
   }
 
   /* ---------- rendu ---------- */
@@ -80,6 +81,9 @@
     const host = document.getElementById("al-dash");
     if (!host) return;
     const d = data();
+    const foot = d.sansCamion
+      ? `<div class="afoot">+ ${d.sansCamion} alerte(s) sans camion (factures, permis, commandes) — voir « Top alertes ».</div>`
+      : "";
     host.innerHTML = `
       <div class="acol3">
         ${card("Alertes critiques", d.crit, "#C0392B", "- urgentes : à traiter aujourd’hui -")}
@@ -90,7 +94,7 @@
         <div class="acard"><div class="acap">Top alertes</div>
           <div class="apanelbody">${chart(d.cats, { hole: 62 })}${legend(d.cats)}</div></div>
         <div class="acard"><div class="acap">Top camions</div>
-          <div class="apanelbody">${chart(d.trk)}${legend(d.trk)}</div></div>
+          <div class="apanelbody">${chart(d.trk)}${legend(d.trk)}</div>${foot}</div>
       </div>`;
   }
 

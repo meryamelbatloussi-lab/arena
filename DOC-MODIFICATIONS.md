@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.12)
+# TMS — Documentation des modifications (version 2.1.13)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -237,6 +237,22 @@ Rien d'autre n'a été modifié.
 
 ---
 
+## 0 quaterdecies. Version 2.1.13 — « Top camions » : seulement les camions
+
+**Ce que montre « Top camions »** : chaque part du camembert est **un camion**, et sa taille = le **nombre d'alertes qui le concernent** (entretien, assurance, panne, accident, retard de livraison). La légende donne le nombre et le **%** du total. Autrement dit : *quels camions me donnent le plus de soucis en ce moment*.
+
+**Ce qui a changé :** avant, la part grise « Sans camion » (factures impayées, permis, commandes) prenait **45 %** du camembert et écrasait les camions. Maintenant :
+
+| Détail | Résultat |
+|---|---|
+| **Camembert** | uniquement les **camions** (avec leur plaque) |
+| **Alertes sans camion** | regroupées dans une **petite ligne grise** sous le graphique : « + 5 alerte(s) sans camion (factures, permis, commandes) — voir « Top alertes » » |
+| **Doublon évité** | ces alertes restent visibles **en détail** dans l'anneau « Top alertes » et dans la liste en dessous |
+
+Rien d'autre n'a été modifié.
+
+---
+
 ## 1. Chauffeurs : modifier, supprimer, rapport
 
 **Où :** menu **Chauffeurs** → cliquez un chauffeur dans la liste de gauche.
@@ -358,7 +374,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 461 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 462 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 

@@ -280,8 +280,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const svgs = win.document.querySelectorAll("#al-dash svg.achart").length;
     const parts = win.document.querySelectorAll("#al-dash .achart path").length;
     const total = ev("(window.tmsAlertsData ? window.tmsAlertsData().length : -1)");
+    const legendTrucks = (win.document.querySelectorAll("#al-dash .arow2 .acard")[1] || {}).textContent || "";
     say("tableau alertes        :", cards, "cartes |", svgs, "graphiques |", parts, "parts | chiffres :", nums.join(" / "),
         "| total juste :", nums[2] === String(total), "(alertes :", total + ")");
+    say("camembert camions      :", /Sans camion/.test(legendTrucks) ? "contient « Sans camion »" : "camions seuls",
+        "| note hors camions :", /sans camion/.test(legendTrucks.toLowerCase()));
   }
 
   // --- rapports ---
