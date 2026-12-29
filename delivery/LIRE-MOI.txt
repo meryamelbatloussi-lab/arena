@@ -1,0 +1,50 @@
+============================================================
+  TMS 2.1.16  -  DEMARRAGE EN 3 ETAPES
+============================================================
+
+1) Decompressez ce ZIP dans un dossier fixe, par exemple  C:\TMS
+   (clic droit sur le ZIP  ->  "Extraire tout..."  ->  C:\TMS)
+
+2) Si vous avez deja des donnees : copiez votre ancien fichier "tms.db"
+   DANS ce dossier (il remplace celui d'exemple). Sinon, passez a l'etape 3 :
+   l'application cree une base de demonstration au premier demarrage.
+
+3) Double-cliquez sur  DEMARRER-WINDOWS.bat
+   Le navigateur s'ouvre sur  http://127.0.0.1:8000
+   (laissez la fenetre noire ouverte : c'est le moteur de l'application)
+
+------------------------------------------------------------
+  IMPORTANT
+------------------------------------------------------------
+- Vos donnees = le fichier  tms.db  (un seul fichier).
+  Sauvegarde : fermez la fenetre noire (Ctrl+C) puis double-cliquez
+  sur  sauvegarde-tms.bat  -> copie datee dans Documents\TMS-Sauvegardes.
+  Copiez ensuite ce dossier sur une cle USB ou dans Google Drive.
+
+- Mise a jour de l'application : remplacez seulement  tms-single.py.
+  Ne touchez JAMAIS a  tms.db  (c'est votre base).
+
+- Apres une mise a jour, dans le navigateur :  Ctrl + Shift + R
+
+- Connexion demo :  youssef@atlas.ma  /  atlas2026
+  (changez-la dans Parametres)
+
+------------------------------------------------------------
+  CARTE (nouveau en 2.1.16)
+------------------------------------------------------------
+- Fond de carte libre : Esri / OpenStreetMap, sans cle d'API,
+  sans filigrane "API KEY REQUIRED".
+- Boutons "Plan" et "Satellite" en haut a droite de la carte
+  GPS ; repli automatique si un fournisseur ne repond pas.
+
+------------------------------------------------------------
+  FICHIERS
+------------------------------------------------------------
+tms-single.py            L'application complete (backend + interface)
+DEMARRER-WINDOWS.bat     Demarrage (double-clic)
+sauvegarde-tms.bat       Copie de securite de tms.db (double-clic)
+LIRE-MOI.txt             Ce fichier
+tms.db                   Votre base (creee au 1er demarrage)
+
+Besoin de Python ? https://www.python.org/downloads/  (version 3.10 ou plus)
+============================================================
