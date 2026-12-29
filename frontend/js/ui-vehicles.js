@@ -64,6 +64,20 @@ const optsTypes = () => TYPES_FLOTTE.map(t=>`<option value="${t.id}">${t.name} �
 const optsStudio = () => `<option value="">Photo du type</option>`+
   TYPES_FLOTTE.map(t=>`<option value="${t.img}">${t.name}</option>`).join("");
 
+/* tous les chauffeurs sont proposés : le camion actuel est indiqué entre parenthèses.
+   Le chauffeur de CE camion d'abord, puis les chauffeurs libres, puis les autres. */
+const optsDrivers = (truckId = 0) => {
+  const rank = d => (d.truck === truckId ? 0 : (!d.truck ? 1 : 2));
+  const label = d => {
+    if (!d.truck) return esc(d.name);
+    if (d.truck === truckId) return esc(d.name) + " · ce camion";
+    const k = trucks.find(t => t.id === d.truck);
+    return esc(d.name) + " · " + esc(k ? k.plate : "autre camion");
+  };
+  return [...drivers].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
+    .map(d => `<option value="${d.id}">${label(d)}</option>`).join("");
+};
+
 /* ---------- AJOUT ---------- */
 $("v-type").innerHTML = optsTypes();
 $("v-driver").innerHTML = '<option value="0">Aucun</option>';
@@ -74,9 +88,9 @@ window.newVehicleOfType = id => {                          // appelé depuis le 
   if (!on) return;
   $("v-type").innerHTML = optsTypes(); $("v-type").value = id;
   $("v-tonnage").value = typeOf(id).tonnage;
-  $("v-driver").innerHTML = '<option value="0">Aucun</option>'+
-    drivers.filter(d=>!d.truck).map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("");
-  $("v-plate").focus(); $("v-plate").scrollIntoView({behavior:"smooth",block:"center"});
+  $("v-driver").innerHTML = '<option value="0">Aucun</option>' + optsDrivers(0);
+  if ($("v-plate").scrollIntoView) $("v-plate").scrollIntoView({behavior:"smooth",block:"center"});
+  $("v-plate").focus();
 };
 $("v-add").onclick = () => {
   const box = $("v-new"), on = box.style.display === "none";
@@ -84,8 +98,7 @@ $("v-add").onclick = () => {
   if (!on) return;
   $("v-type").innerHTML = optsTypes();
   $("v-tonnage").value = typeOf($("v-type").value).tonnage;
-  $("v-driver").innerHTML = '<option value="0">Aucun</option>'+
-    drivers.filter(d=>!d.truck).map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("");
+  $("v-driver").innerHTML = '<option value="0">Aucun</option>' + optsDrivers(0);
 };
 $("v-form").onsubmit = e => {
   e.preventDefault();
@@ -128,12 +141,11 @@ function openTruck(id){
   $("ve-studio").innerHTML = optsStudio();
   $("ve-studio").value = (k.photo && k.photo.indexOf("img/")===0) ? k.photo : "";
   const d = drivers.find(x=>x.truck===k.id);
-  $("ve-driver").innerHTML = '<option value="0">Aucun</option>'+
-    drivers.filter(x=>!x.truck||x.truck===k.id).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");
+  $("ve-driver").innerHTML = '<option value="0">Aucun</option>' + optsDrivers(k.id);
   $("ve-driver").value = d ? d.id : 0;
   $("ve-type").onchange = () => { $("ve-tonnage").value = typeOf($("ve-type").value).tonnage; };
   $("ve-photo").value = "";
-  $("v-edit").scrollIntoView({behavior:"smooth",block:"center"});
+  if ($("v-edit").scrollIntoView) $("v-edit").scrollIntoView({behavior:"smooth",block:"center"});
 }
 $("ve-cancel").onclick = () => { $("v-edit").style.display = "none"; };
 $("ve-photo").onchange = e => readPhoto(e.target.files[0], u => { editPhoto = u; toast("Photo prête : cliquez sur Enregistrer."); });

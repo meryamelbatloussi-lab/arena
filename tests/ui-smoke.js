@@ -180,6 +180,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("camion supprimé        :", before !== ev("trucks[0].plate"), "| reste :", ev("trucks.length"));
   }
 
+  // --- formulaire véhicule : TOUS les chauffeurs proposés, camion actuel indiqué ---
+  {
+    win.go("flotte");
+    const editBtn = win.document.querySelector("#f-cards [data-vedit]");
+    if (editBtn) editBtn.click();
+    await sleep(400);
+    const opts = [...win.document.querySelectorAll("#ve-driver option")].map(o => o.textContent.trim());
+    say("chauffeurs véhicule    :", opts.length - 1, "proposés /", ev("drivers.length"),
+        "| tous listés :", opts.length - 1 === ev("drivers.length"),
+        "| camion indiqué :", opts.some(t => t.includes("·")),
+        "| 1er :", opts[1] || "—");
+    win.document.getElementById("ve-cancel").click();
+  }
+
   // --- la flotte contient tous les types (photo + tonnage + m³ + description) ---
   win.go("flotte");
   {

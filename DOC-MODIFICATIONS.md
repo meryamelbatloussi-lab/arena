@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.10)
+# TMS — Documentation des modifications (version 2.1.11)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -197,6 +197,23 @@ La page **Maintenance** commence maintenant par un **vrai tableau de bord** (le 
 - Mise en page **4 colonnes** sur ordinateur, **2** sur tablette, **1** sur téléphone.
 
 Rien d'autre n'a été modifié dans l'application.
+
+---
+
+## 0 duodecies. Version 2.1.11 — la liste « Chauffeur » d'un véhicule montre **tous** les chauffeurs
+
+Dans **Flotte → Modifier** (et dans **+ Nouveau véhicule**), la liste déroulante **Chauffeur** n'affichait que les chauffeurs **libres** : comme tous vos chauffeurs ont déjà un camion, il ne restait que « Aucun ».
+
+Maintenant :
+
+| Ce qui change | Détail |
+|---|---|
+| **Tous les chauffeurs** | La liste contient **tous** les chauffeurs, avec en plus « Aucun » pour laisser le camion sans chauffeur. |
+| **Ordre utile** | 1) le chauffeur **de ce camion** (*« Hassan Benali · ce camion »*), 2) les chauffeurs **libres**, 3) les autres, classés par nom. |
+| **Camion indiqué** | Pour un chauffeur déjà pris ailleurs : *« Karim Idrissi · 12345-A-1 »* — vous savez où il est avant de le choisir. |
+| **Changement de camion** | Si vous affectez un chauffeur déjà sur un autre camion, il est **transféré** sur celui-ci ; l'ancien camion passe en « Aucun » (aucun chauffeur n'est supprimé). |
+
+Rien d'autre n'a été modifié.
 
 ---
 
