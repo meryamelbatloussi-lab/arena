@@ -91,9 +91,9 @@
         ${card("Total alertes", d.total, "#2F3B4A", "- toutes les alertes ouvertes -")}
       </div>
       <div class="arow2">
-        <div class="acard"><div class="acap">Top alertes</div>
+        <div class="acard"><div class="acap">Top alertes</div><div class="anote">Nombre d’alertes par catégorie</div>
           <div class="apanelbody">${chart(d.cats, { hole: 62 })}${legend(d.cats)}</div></div>
-        <div class="acard"><div class="acap">Top camions</div>
+        <div class="acard"><div class="acap">Top camions</div><div class="anote">Nombre d’alertes par camion (entretien, assurance, panne, retard…)</div>
           <div class="apanelbody">${chart(d.trk)}${legend(d.trk)}</div>${foot}</div>
       </div>`;
   }
