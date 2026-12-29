@@ -271,6 +271,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("durée par type         :", /Citerne/.test(res) && /56 km\/h/.test(res), "| types comparés :", typesRow);
   }
 
+  // --- tableau de bord des alertes : 3 grands chiffres + anneau + camembert ---
+  {
+    win.go("alertes");
+    await sleep(700);
+    const cards = win.document.querySelectorAll("#al-dash .acard").length;
+    const nums = [...win.document.querySelectorAll("#al-dash .anum")].map(e => e.textContent.trim());
+    const svgs = win.document.querySelectorAll("#al-dash svg.achart").length;
+    const parts = win.document.querySelectorAll("#al-dash .achart path").length;
+    const total = ev("(window.tmsAlertsData ? window.tmsAlertsData().length : -1)");
+    say("tableau alertes        :", cards, "cartes |", svgs, "graphiques |", parts, "parts | chiffres :", nums.join(" / "),
+        "| total juste :", nums[2] === String(total), "(alertes :", total + ")");
+  }
+
   // --- rapports ---
   win.go("rapports");
   say("lignes de rapports     :", win.document.querySelectorAll("#rp-body tr").length);

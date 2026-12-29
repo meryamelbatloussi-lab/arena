@@ -23,16 +23,19 @@ let pb=[];try{pb=JSON.parse(localStorage.getItem("tms-problems")||"[]");}catch(e
 const savePb=()=>{try{localStorage.setItem("tms-problems",JSON.stringify(pb));}catch(e){}};
 window.tmsProblems=()=>pb;                          // utilisé par le rapport chauffeur
 const alerts=()=>{const al=[];
-  pb.forEach(p=>al.push({u:p.type==="Panne"||p.type==="Accident",t:`${p.type} : ${esc(p.plate)}, ${esc(p.text)} (${p.date})`,id:p.id}));
+  // chaque alerte porte sa catégorie (pour le camembert) et son camion (pour « Top camions »)
+  pb.forEach(p=>al.push({u:p.type==="Panne"||p.type==="Accident",cat:"Incidents",plate:p.plate,
+    t:`${p.type} : ${esc(p.plate)}, ${esc(p.text)} (${p.date})`,id:p.id}));
   trucks.forEach(k=>{const s=left(k.service),a=left(k.ins);
-    if(s<30)al.push({u:s<0,t:`Entretien ${s<0?"dépassé":"dans "+s+" j"} : ${k.plate}`});
-    if(a<30)al.push({u:a<0,t:`Assurance ${a<0?"expirée":"expire dans "+a+" j"} : ${k.plate}`});});
-  drivers.forEach(d=>{const l=left(d.exp);if(l<60)al.push({u:l<0,t:`Permis de ${esc(d.name)} : ${l<0?"expiré":"expire dans "+l+" j"}`});});
-  invoices.filter(i=>!i.paid&&i.due<0).forEach(i=>al.push({u:true,t:`Facture ${i.n} en retard (${esc(i.client)})`}));
+    if(s<30)al.push({u:s<0,cat:"Entretien",plate:k.plate,t:`Entretien ${s<0?"dépassé":"dans "+s+" j"} : ${k.plate}`});
+    if(a<30)al.push({u:a<0,cat:"Assurance",plate:k.plate,t:`Assurance ${a<0?"expirée":"expire dans "+a+" j"} : ${k.plate}`});});
+  drivers.forEach(d=>{const l=left(d.exp);if(l<60)al.push({u:l<0,cat:"Permis",plate:null,t:`Permis de ${esc(d.name)} : ${l<0?"expiré":"expire dans "+l+" j"}`});});
+  invoices.filter(i=>!i.paid&&i.due<0).forEach(i=>al.push({u:true,cat:"Factures",plate:null,t:`Facture ${i.n} en retard (${esc(i.client)})`}));
   orders.forEach(o=>{const l=dlLeft(o);
-    if(l!==null&&l<=1)al.push({u:l<0,t:`Commande ${esc(o.client)} (${esc(o.from)} → ${esc(o.to)}) : ${l<0?"délai dépassé":"à livrer dans "+l+" j"}`});});
-  trips.filter(t=>t.status==="retard").forEach(t=>al.push({u:false,t:`Retard : ${t.from} → ${t.to} (${truckOf(t.truck).plate})`}));
+    if(l!==null&&l<=1)al.push({u:l<0,cat:"Commandes",plate:null,t:`Commande ${esc(o.client)} (${esc(o.from)} → ${esc(o.to)}) : ${l<0?"délai dépassé":"à livrer dans "+l+" j"}`});});
+  trips.filter(t=>t.status==="retard").forEach(t=>al.push({u:false,cat:"Retards",plate:truckOf(t.truck).plate,t:`Retard : ${t.from} → ${t.to} (${truckOf(t.truck).plate})`}));
   return al.sort((a,b)=>b.u-a.u);};
+window.tmsAlertsData=alerts;                       // utilisé par le tableau de bord des alertes
 function renderAl(){
   const al=alerts();$("al-n").textContent=al.length||"";
   const sel=$("al-truck").value;$("al-truck").innerHTML=trucks.map(k=>`<option>${esc(k.plate)}</option>`).join("");if(sel)$("al-truck").value=sel;
@@ -42,6 +45,7 @@ function renderAl(){
     if(cur)$("al-driver").value=cur;
   }
   $("al-list").innerHTML=al.map(a=>`<div class="alert"><span class="tag ${a.u?"bad":"retard"}">${a.u?"Urgent":"À suivre"}</span><span style="flex:1">${a.t}</span>${a.id?`<button class="btn ghost" data-ok="${a.id}">Résolu</button>`:""}</div>`).join("")||'<p class="empty">Aucune alerte.</p>';
+  if (typeof window.tmsAlertsDash === "function") window.tmsAlertsDash();   // tableau de bord
   document.querySelectorAll("[data-ok]").forEach(b=>b.onclick=async()=>{
     if(Tms.on&&/^\d+$/.test(b.dataset.ok)){
       try{await Tms.resolveIncident(+b.dataset.ok);}catch(err){toast("Refusé : "+Tms.msg(err));return;}

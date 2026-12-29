@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.11)
+# TMS — Documentation des modifications (version 2.1.12)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -217,6 +217,26 @@ Rien d'autre n'a été modifié.
 
 ---
 
+## 0 terdecies. Version 2.1.12 — tableau de bord des **alertes** (grands chiffres + anneau + camembert)
+
+La page **Alertes** commence maintenant par un **tableau de bord** lisible d'un coup d'œil :
+
+| Zone | Ce qu'elle montre |
+|---|---|
+| **Alertes critiques** | grand chiffre **rouge** : alertes **urgentes** (entretien dépassé, assurance expirée, permis expiré, facture en retard, commande en retard, panne ou accident) |
+| **Alertes moyennes** | grand chiffre **bleu** : ce qui est **à suivre** (entretien/assurance/permis qui approchent, commandes à livrer sous 1 jour, retards de livraison) |
+| **Total alertes** | grand chiffre **foncé** : toutes les alertes ouvertes |
+| **Top alertes** | **anneau** avec la répartition par catégorie — *Incidents · Retards · Entretien · Assurance · Permis · Factures · Commandes* — légende avec le nombre et le **%** |
+| **Top camions** | **camembert** des camions qui concentrent le plus d'alertes (les alertes sans camion — factures, permis — sont regroupées dans « Sans camion ») |
+
+- Les graphiques sont en **SVG** : rien à télécharger, ils s'affichent **même sans internet**.
+- Le tableau de bord se **met à jour tout seul** dès qu'une alerte est ajoutée, marquée « Résolu », ou quand vos données changent.
+- La liste détaillée des alertes et le formulaire « Signaler un problème » restent **juste en dessous**, inchangés.
+
+Rien d'autre n'a été modifié.
+
+---
+
 ## 1. Chauffeurs : modifier, supprimer, rapport
 
 **Où :** menu **Chauffeurs** → cliquez un chauffeur dans la liste de gauche.
@@ -338,7 +358,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 451 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 461 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 
@@ -359,6 +379,8 @@ Résultat : `tms-single.py` (≈ 451 Ko) recréé et vérifié (il doit compiler
 | `frontend/js/api.js` | nouvelles routes (drivers PUT/DELETE/report), `deadline`, `driver_id` |
 | `frontend/js/ui-reports.js` | chauffeur concerné dans un incident, alertes de délai |
 | `frontend/js/ui-vehicles.js` | liste des types issue du catalogue (tonnage) |
+| `frontend/js/ui-alerts-dash.js` | **(2.1.12)** tableau de bord des alertes : 3 grands chiffres, anneau « Top alertes », camembert « Top camions » |
+| `frontend/js/ui-reports.js` | **(2.1.12)** chaque alerte porte sa catégorie et son camion (aucun changement d'affichage de la liste) |
 | `frontend/js/ui-maintenance.js` | **(2.1.9/2.1.10)** page Maintenance : tableau de bord (cartes, jauge, barre empilée, courbes SVG), tableau par camion, formulaires plein/pièce, historiques |
 | `frontend/img/type-*.jpg` | 8 photos des types de flotte (embarquées dans le fichier unique) |
 | `backend/main.py` | schéma + migration, routes chauffeur, délai, incidents avec chauffeur |

@@ -178,6 +178,25 @@ nav a.on{background:var(--blue-l);color:var(--blue-d);border-left-color:var(--bl
 .dgauge{display:block;width:100%;max-width:196px;margin:8px auto 0;height:auto}
 @media(max-width:1080px){.mdash{grid-template-columns:repeat(2,minmax(0,1fr))}.dcard.wc{grid-column:span 2}}
 @media(max-width:640px){.mdash{grid-template-columns:1fr}.dcard.wc{grid-column:span 1}.dnum{font-size:26px}}
+
+/* ---- tableau de bord des alertes ---- */
+.adash{margin-bottom:16px}
+.acol3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.arow2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acard{background:var(--white);border:1px solid #E3E8EE;border-radius:8px;padding:14px 16px;min-width:0;
+  box-shadow:0 1px 2px rgba(21,45,70,.05)}
+.acap{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6B7A89;font-weight:700}
+.anum{font-size:52px;line-height:1.05;text-align:center;font-weight:700;margin:14px 0 8px;
+  font-family:"Bricolage Grotesque",sans-serif;letter-spacing:-.02em}
+.asub{text-align:center;color:#8595A4;font-size:12px}
+.apanelbody{display:flex;gap:18px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.achart{width:190px;height:190px;flex:0 0 190px}
+.aleg{list-style:none;margin:0;padding:0;flex:1;min-width:150px}
+.aleg li{display:flex;align-items:center;gap:8px;font-size:12px;color:#5A6B7F;margin:5px 0}
+.aleg i{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.aleg b{margin-left:auto;color:#2E5C8A}
+.aleg small{color:#9AA6B2;font-size:10.5px;min-width:32px;text-align:right}
+@media(max-width:1000px){.acol3{grid-template-columns:1fr}.arow2{grid-template-columns:1fr}.anum{font-size:42px}}
 </style>
 <style>
 nav{background:linear-gradient(180deg,#E3F3FC,#CFE9F8);border-right:1px solid #B9DDF2}
@@ -318,12 +337,13 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
 <div class="modal hide" id="modal"><div class="modal-box"><button class="mx" id="modal-x" type="button" aria-label="Fermer">✕</button><div id="modal-body"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/api.js?v=2.1.11"></script>
-<script src="js/app.js?v=2.1.11"></script>
-<script src="js/ui-panel.js?v=2.1.11"></script>
-<script src="js/ui-drivers-photos.js?v=2.1.11"></script>
-<script src="js/ui-vehicles.js?v=2.1.11"></script>
-<script src="js/ui-reports.js?v=2.1.11"></script>
-<script src="js/ui-maintenance.js?v=2.1.11"></script>
+<script src="js/api.js?v=2.1.12"></script>
+<script src="js/app.js?v=2.1.12"></script>
+<script src="js/ui-panel.js?v=2.1.12"></script>
+<script src="js/ui-drivers-photos.js?v=2.1.12"></script>
+<script src="js/ui-vehicles.js?v=2.1.12"></script>
+<script src="js/ui-reports.js?v=2.1.12"></script>
+<script src="js/ui-alerts-dash.js?v=2.1.12"></script>
+<script src="js/ui-maintenance.js?v=2.1.12"></script>
 </body>
 </html>
