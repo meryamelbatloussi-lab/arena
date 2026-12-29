@@ -142,6 +142,8 @@ CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, order_id INTEGER, truck
 CREATE TABLE IF NOT EXISTS invoices(n TEXT PRIMARY KEY, client TEXT, type TEXT, amt REAL, date TEXT, due TEXT, paid INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, truck_id INTEGER, driver_id INTEGER, type TEXT, text TEXT, date TEXT, resolved INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS positions(id INTEGER PRIMARY KEY, truck_id INTEGER, lat REAL, lng REAL, speed REAL, ts TEXT);
+CREATE TABLE IF NOT EXISTS fuel(id INTEGER PRIMARY KEY, truck_id INTEGER REFERENCES trucks(id), date TEXT, liters REAL, price REAL, km INTEGER, note TEXT);
+CREATE TABLE IF NOT EXISTS parts(id INTEGER PRIMARY KEY, truck_id INTEGER REFERENCES trucks(id), date TEXT, name TEXT, qty INTEGER DEFAULT 1, cost REAL, km INTEGER, note TEXT);
 CREATE INDEX IF NOT EXISTS ix_pos ON positions(truck_id, ts);
 CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
 """
@@ -277,6 +279,25 @@ class IncidentIn(BaseModel):
     driver_id: Optional[int] = None       # par défaut le chauffeur du camion
 
 
+class FuelIn(BaseModel):
+    truck_id: int
+    date: str
+    liters: float = Field(gt=0)
+    price: float = 0
+    km: int = 0
+    note: Optional[str] = None
+
+
+class PartIn(BaseModel):
+    truck_id: int
+    date: str
+    name: str = Field(min_length=2)
+    qty: int = 1
+    cost: float = 0
+    km: int = 0
+    note: Optional[str] = None
+
+
 class GpsIn(BaseModel):
     truck_id: int
     lat: float = Field(ge=-90, le=90)
@@ -356,8 +377,79 @@ def delete_truck(tid: int, u=Depends(STAFF)):
     q("DELETE FROM trips WHERE truck_id=?", (tid,), commit=True)
     q("DELETE FROM incidents WHERE truck_id=?", (tid,), commit=True)
     q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (tid,), commit=True)
+    q("DELETE FROM fuel WHERE truck_id=?", (tid,), commit=True)
+    q("DELETE FROM parts WHERE truck_id=?", (tid,), commit=True)
     q("DELETE FROM trucks WHERE id=?", (tid,), commit=True)
     return {"ok": True, "deleted": tid}
+
+
+# ---------------- maintenance : carburant et pièces ----------------
+@app.get("/api/fuel")
+def fuel_list(u=Depends(ANY)):
+    return q("""SELECT f.*, k.plate FROM fuel f LEFT JOIN trucks k ON k.id=f.truck_id
+                ORDER BY f.date DESC, f.id DESC LIMIT 300""")
+
+
+@app.post("/api/fuel", status_code=201)
+def fuel_add(b: FuelIn, u=Depends(STAFF)):
+    if not q("SELECT 1 FROM trucks WHERE id=?", (b.truck_id,), one=True):
+        raise HTTPException(404, "Camion introuvable")
+    fid = q("INSERT INTO fuel(truck_id,date,liters,price,km,note) VALUES(?,?,?,?,?,?)",
+            (b.truck_id, b.date, b.liters, b.price, b.km, b.note), commit=True)
+    if b.km:
+        q("UPDATE trucks SET km=? WHERE id=? AND (km IS NULL OR km < ?)", (b.km, b.truck_id, b.km), commit=True)
+    return {"id": fid}
+
+
+@app.delete("/api/fuel/{fid}")
+def fuel_del(fid: int, u=Depends(STAFF)):
+    if not q("SELECT 1 FROM fuel WHERE id=?", (fid,), one=True):
+        raise HTTPException(404, "Plein introuvable")
+    q("DELETE FROM fuel WHERE id=?", (fid,), commit=True)
+    return {"ok": True, "deleted": fid}
+
+
+@app.get("/api/parts")
+def parts_list(u=Depends(ANY)):
+    return q("""SELECT p.*, k.plate FROM parts p LEFT JOIN trucks k ON k.id=p.truck_id
+                ORDER BY p.date DESC, p.id DESC LIMIT 300""")
+
+
+@app.post("/api/parts", status_code=201)
+def parts_add(b: PartIn, u=Depends(STAFF)):
+    if not q("SELECT 1 FROM trucks WHERE id=?", (b.truck_id,), one=True):
+        raise HTTPException(404, "Camion introuvable")
+    pid = q("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
+            (b.truck_id, b.date, b.name, b.qty, b.cost, b.km, b.note), commit=True)
+    return {"id": pid}
+
+
+@app.delete("/api/parts/{pid}")
+def parts_del(pid: int, u=Depends(STAFF)):
+    if not q("SELECT 1 FROM parts WHERE id=?", (pid,), one=True):
+        raise HTTPException(404, "Pièce introuvable")
+    q("DELETE FROM parts WHERE id=?", (pid,), commit=True)
+    return {"ok": True, "deleted": pid}
+
+
+@app.get("/api/maintenance")
+def maintenance(u=Depends(ANY)):
+    out = []
+    for k in q("SELECT * FROM trucks ORDER BY id"):
+        f = q("""SELECT COUNT(*) n, COALESCE(SUM(liters),0) l, COALESCE(SUM(price),0) c,
+                        MIN(km) k1, MAX(km) k2, MAX(date) last
+                 FROM fuel WHERE truck_id=?""", (k["id"],), one=True)
+        p = q("""SELECT COUNT(*) n, COALESCE(SUM(cost),0) c, MAX(date) last
+                 FROM parts WHERE truck_id=?""", (k["id"],), one=True)
+        parcourus = (f["k2"] - f["k1"]) if (f["k1"] and f["k2"]) else 0
+        out.append({"truck_id": k["id"], "plate": k["plate"], "type": k["type"],
+                    "km": k["km"] or 0, "service": k["service"], "ins": k["ins"],
+                    "fuel_liters": round(f["l"], 1), "fuel_cost": round(f["c"], 2),
+                    "fuel_count": f["n"], "last_fuel": f["last"],
+                    "conso": round(f["l"] / parcourus * 100, 1) if parcourus > 0 else None,
+                    "parts_count": p["n"], "parts_cost": round(p["c"], 2), "last_part": p["last"],
+                    "cost_per_km": round(((f["c"] + p["c"]) / parcourus), 2) if parcourus > 0 else None})
+    return out
 
 
 @app.get("/api/drivers")

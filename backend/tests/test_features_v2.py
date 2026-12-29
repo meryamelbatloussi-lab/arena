@@ -33,6 +33,22 @@ def test_nouveautes_api():
         assert c.delete(f"/api/trucks/{tr['id']}", headers=H).status_code == 200
         assert not any(x["id"] == tr["id"] for x in c.get("/api/trucks", headers=H).json())
 
+        # --- maintenance : plein de carburant + pièce + synthèse ---
+        trk = c.get("/api/trucks", headers=H).json()[0]
+        f = c.post("/api/fuel", headers=H, json={"truck_id": trk["id"], "date": d(1),
+                                                 "liters": 120, "price": 1600,
+                                                 "km": (trk["km"] or 0) + 900})
+        assert f.status_code == 201
+        pt = c.post("/api/parts", headers=H, json={"truck_id": trk["id"], "date": d(1),
+                                                   "name": "Filtre à gasoil", "qty": 1,
+                                                   "cost": 420, "km": trk["km"] or 0})
+        assert pt.status_code == 201
+        row = next(x for x in c.get("/api/maintenance", headers=H).json() if x["truck_id"] == trk["id"])
+        assert row["fuel_liters"] >= 120 and row["parts_cost"] >= 420 and row["fuel_count"] >= 1
+        assert row["conso"] is None or row["conso"] > 0        # L/100 km calculé sur les km suivis
+        assert c.delete(f"/api/fuel/{f.json()['id']}", headers=H).status_code == 200
+        assert c.delete(f"/api/parts/{pt.json()['id']}", headers=H).status_code == 200
+
         # --- chauffeur : modification ---
         drv = c.get("/api/drivers", headers=H).json()[0]
         assert c.put(f"/api/drivers/{drv['id']}", headers=H,

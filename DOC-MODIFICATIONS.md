@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.8)
+# TMS — Documentation des modifications (version 2.1.9)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -153,6 +153,28 @@ Rien d'autre n'a été changé : les données, le planning, les commandes et les
 
 ---
 
+## 0 decies. Version 2.1.9 — page « Maintenance » (kilométrage, carburant, pièces)
+
+Une **nouvelle page dédiée**, dans le menu (entre *Itinéraire* et *Facturation*) : **🛠 Maintenance**. C'est le tableau de bord du **responsable maintenance** pour les 8 camions.
+
+| Zone | Ce qu'on y trouve |
+|---|---|
+| **5 indicateurs (en haut)** | **Kilométrage flotte** (total + nombre de camions) · **Carburant consommé** (litres + MAD) · **Consommation moyenne** pondérée en **L/100 km** · **Pièces de rechange** (nombre + MAD) · **Entretien à prévoir sous 30 jours**. |
+| **Tableau par camion** | Une ligne par camion : **Camion** (plaque + type) · **Kilométrage** · **Carburant** (litres + nombre de pleins + dernier plein) · **Consommation** (L/100 km calculée sur les kilomètres suivis) · **Coût carburant** (+ **MAD/km**) · **Pièces** (nombre + coût + dernière pièce) · **Entretien** (`en retard` / `bientôt` selon la date du prochain entretien) · **Actions**. |
+| **+ Plein** | Bouton par camion : saisie **date, litres, prix payé, kilométrage**. Le kilométrage du camion **se met à jour tout seul** si le plein est plus récent. Le formulaire propose d'emblée le compteur actuel + 600 km. |
+| **+ Pièce** | Bouton par camion : **désignation** (ex. *Plaquettes de frein avant*), **quantité**, **coût**, **kilométrage**, date. |
+| **Historique** | Deux listes sous le tableau : **derniers pleins** et **dernières pièces**, avec **🗑 Supprimer** sur chaque ligne (confirmation demandée). |
+
+**Calculs affichés** (transparents) :
+
+- **Consommation (L/100 km)** = litres des pleins ÷ kilomètres parcourus entre le premier et le dernier plein × 100.
+- **MAD/km** = (coût carburant + coût des pièces) ÷ kilomètres parcourus.
+- Les **pleins de démonstration** sont créés automatiquement à la première ouverture (2 pleins + une vidange par camion), pour que la page ne soit jamais vide ; ils se suppriment comme les autres.
+
+**Rien d'autre n'a bougé** : tableau de bord, planning, commandes, itinéraire, facturation, rapports et paramètres sont identiques. La suppression d'un camion emporte désormais aussi **ses pleins et ses pièces**.
+
+---
+
 ## 1. Chauffeurs : modifier, supprimer, rapport
 
 **Où :** menu **Chauffeurs** → cliquez un chauffeur dans la liste de gauche.
@@ -237,6 +259,8 @@ Les commandes encore non affectées dont le délai est passé remontent en **ale
 
 Trois colonnes ajoutées : `orders.deadline`, `trips.driver_id`, `incidents.driver_id`.
 
+Deux **tables** ajoutées en 2.1.9 : `fuel` (pleins : camion, date, litres, prix, km, note) et `parts` (pièces : camion, date, désignation, quantité, coût, km, note). Elles sont créées vides si elles n'existent pas : **aucune donnée existante n'est modifiée**.
+
 **Aucune manipulation de votre part** : au démarrage, l'application **met à jour automatiquement** une base existante (`ALTER TABLE` si la colonne manque). Vos données actuelles sont conservées.
 
 ---
@@ -272,7 +296,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 384 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 441 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 
@@ -293,10 +317,11 @@ Résultat : `tms-single.py` (≈ 384 Ko) recréé et vérifié (il doit compiler
 | `frontend/js/api.js` | nouvelles routes (drivers PUT/DELETE/report), `deadline`, `driver_id` |
 | `frontend/js/ui-reports.js` | chauffeur concerné dans un incident, alertes de délai |
 | `frontend/js/ui-vehicles.js` | liste des types issue du catalogue (tonnage) |
+| `frontend/js/ui-maintenance.js` | **(2.1.9)** page Maintenance : indicateurs, tableau par camion, formulaires plein/pièce, historiques |
 | `frontend/img/type-*.jpg` | 8 photos des types de flotte (embarquées dans le fichier unique) |
 | `backend/main.py` | schéma + migration, routes chauffeur, délai, incidents avec chauffeur |
 | `scripts/single_template.py` | idem côté serveur mono-fichier (les images sont servies) |
-| `scripts/build_single.py` | embarque aussi `frontend/img/*.jpg` |
+| `scripts/build_single.py` | embarque aussi `frontend/img/*.jpg` et `js/ui-maintenance.js` |
 | `backend/tests/*` | tests des nouveautés (chauffeur, délai, rapport, photos) |
 | `backend/seed_demo.py` | commandes de démonstration avec délais |
 

@@ -191,6 +191,27 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("bloc types supprimé    :", !win.document.querySelector("#f-types"));
   }
 
+  // --- page Maintenance : un camion par ligne, ajout d'un plein par l'interface ---
+  {
+    win.go("maintenance");
+    await sleep(1200);
+    const rows = win.document.querySelectorAll("#mt-body tr").length;
+    const kpis = win.document.querySelectorAll("#mt-kpis .kpi").length;
+    win.document.querySelector("#mt-fuel-btn").click();
+    const formVisible = win.document.querySelector("#mt-fuel-box").style.display === "block";
+    const before = win.document.querySelectorAll("#mt-fuels tr").length;
+    win.document.querySelector("#mt-f-truck").value = ev("trucks[1].id");
+    win.document.querySelector("#mt-f-liters").value = "150";
+    win.document.querySelector("#mt-f-price").value = "2010";
+    win.document.querySelector("#mt-f-km").value = String(ev("trucks[1].km") + 800);
+    win.document.querySelector("#mt-fuel-form").dispatchEvent(new win.Event("submit"));
+    await sleep(1200);
+    const after = win.document.querySelectorAll("#mt-fuels tr").length;
+    say("maintenance           :", rows, "camions | kpis :", kpis,
+        "| formulaire :", formVisible, "| plein ajouté :", after > before,
+        before, "->", after, "|", win.document.getElementById("toast").textContent);
+  }
+
   // --- recherche dans la flotte et chez les chauffeurs ---
   {
     win.go("flotte");

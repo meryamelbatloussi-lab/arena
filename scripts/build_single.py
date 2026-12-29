@@ -25,6 +25,7 @@ FILES = [
     "js/ui-drivers-photos.js",
     "js/ui-vehicles.js",
     "js/ui-reports.js",
+    "js/ui-maintenance.js",
 ]
 
 

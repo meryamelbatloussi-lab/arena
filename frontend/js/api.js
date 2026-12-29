@@ -267,6 +267,23 @@ window.Tms = (function () {
     async updateTruck(id, body) { return this.req("/trucks/" + id, { method: "PUT", body }); },
     async deleteTruck(id) { return this.req("/trucks/" + id, { method: "DELETE" }); },
 
+    /* ---------- maintenance ---------- */
+    async maintenance() { return this.req("/maintenance"); },      // synthèse par camion
+    async fuelEntries() { return this.req("/fuel"); },
+    async addFuel({ truckId, date, liters, price, km, note }) {
+      const body = { truck_id: truckId, date, liters, price, km };
+      if (note) body.note = note;
+      return this.req("/fuel", { method: "POST", body });
+    },
+    async deleteFuel(id) { return this.req("/fuel/" + id, { method: "DELETE" }); },
+    async partEntries() { return this.req("/parts"); },
+    async addPart({ truckId, date, name, qty, cost, km, note }) {
+      const body = { truck_id: truckId, date, name, qty, cost, km };
+      if (note) body.note = note;
+      return this.req("/parts", { method: "POST", body });
+    },
+    async deletePart(id) { return this.req("/parts/" + id, { method: "DELETE" }); },
+
     async createIncident({ truckId, type, text, driverId }) {
       return this.req("/incidents", { method: "POST", body: {
         truck_id: truckId, type, text, driver_id: driverId || null } });

@@ -78,6 +78,19 @@ def test_fichier_unique(base_url):
         assert c.get("/api/me", headers=H).json()["role"] == "admin"
         assert c.get("/api/trucks", headers={"Authorization": "Bearer faux.jeton"}).status_code == 401
 
+        # --- maintenance : synthèse, plein, pièce ---
+        m = c.get("/api/maintenance", headers=H).json()
+        assert len(m) == 8 and {"plate", "km", "fuel_liters", "parts_count", "conso"} <= set(m[0])
+        t0 = m[0]["truck_id"]
+        assert c.post("/api/fuel", headers=H, json={"truck_id": t0, "date": "2027-01-05",
+                                                    "liters": 90, "price": 1200,
+                                                    "km": 999999}).status_code == 201
+        assert c.post("/api/parts", headers=H, json={"truck_id": t0, "date": "2027-01-05",
+                                                     "name": "Pneu", "qty": 2,
+                                                     "cost": 3800, "km": 999999}).status_code == 201
+        m2 = c.get("/api/maintenance", headers=H).json()[0]
+        assert m2["fuel_liters"] >= 90 and m2["parts_cost"] >= 3800
+
         # --- données de démonstration présentes ---
         trucks = c.get("/api/trucks", headers=H).json()
         assert len(trucks) == 8                     # un camion par type de flotte

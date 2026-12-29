@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.8-single"
+VERSION = "2.1.9-single"
 HERE = Path(__file__).resolve().parent
 
 # --------------------------------------------------------------------------
@@ -96,6 +96,10 @@ CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, order_id INTEGER, truck
 CREATE TABLE IF NOT EXISTS invoices(n TEXT PRIMARY KEY, client TEXT, type TEXT, amt REAL, date TEXT, due TEXT, paid INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, truck_id INTEGER, driver_id INTEGER, type TEXT, text TEXT, date TEXT, resolved INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS positions(id INTEGER PRIMARY KEY, truck_id INTEGER, lat REAL, lng REAL, speed REAL, ts TEXT);
+CREATE TABLE IF NOT EXISTS fuel(id INTEGER PRIMARY KEY, truck_id INTEGER REFERENCES trucks(id), date TEXT, liters REAL, price REAL, km INTEGER, note TEXT);
+CREATE TABLE IF NOT EXISTS parts(id INTEGER PRIMARY KEY, truck_id INTEGER REFERENCES trucks(id), date TEXT, name TEXT, qty INTEGER DEFAULT 1, cost REAL, km INTEGER, note TEXT);
+CREATE INDEX IF NOT EXISTS ix_fuel ON fuel(truck_id, date);
+CREATE INDEX IF NOT EXISTS ix_parts ON parts(truck_id, date);
 CREATE INDEX IF NOT EXISTS ix_pos ON positions(truck_id, ts);
 CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
 """
@@ -210,6 +214,22 @@ def init_db():
                 c.execute("INSERT INTO drivers(name,tel,permis,exp,note,since,truck_id) VALUES(?,?,?,?,?,?,?)",
                           (name, tel, permis, d(exp), note, since, i))
             c.execute("INSERT INTO settings VALUES('tva','20'),('company','TMS')")
+            c.commit()
+        if not c.execute("SELECT 1 FROM fuel").fetchone():       # carburant + pieces de demo
+            for k in c.execute("SELECT id, type, km, tonnage FROM trucks ORDER BY id").fetchall():
+                conso = 18 + (k["tonnage"] or 10) * 0.9               # L/100 km environ
+                for off, part in ((12, 1.0), (4, 0.34)):
+                    litres = round(round(conso * 900 / 100) * part, 1)
+                    c.execute("INSERT INTO fuel(truck_id,date,liters,price,km,note) VALUES(?,?,?,?,?,?)",
+                              (k["id"], d(-off), litres, round(litres * 13.4, 2),
+                               (k["km"] or 0) - int(900 * part), "Plein gasoil"))
+                c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
+                          (k["id"], d(-30), "Vidange + filtre à huile", 1, 850,
+                           (k["km"] or 0) - 3200, "Entretien périodique"))
+            c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
+                      (1, d(-12), "Plaquettes de frein avant", 2, 1450, 181000, "Usure normale"))
+            c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
+                      (3, d(-6), "Recharge gaz frigo", 1, 2200, 141200, "Groupe frigorifique"))
             c.commit()
         if not c.execute("SELECT 1 FROM trips").fetchone():      # semaine de demonstration
             today = dt.date.today().weekday()
@@ -430,7 +450,7 @@ def update_truck(m, data, user):
 
 @route("DELETE", r"/api/trucks/(\d+)")
 def delete_truck(m, data, user):
-    """Supprime un camion ; ses trajets et incidents partent avec lui, ses chauffeurs sont détachés."""
+    """Supprime un camion ; ses trajets, incidents, pleins et pièces partent avec lui, ses chauffeurs sont détachés."""
     need(user, *STAFF_ROLES)
     tid = int(m.group(1))
     if not q("SELECT 1 FROM trucks WHERE id=?", (tid,), one=True):
@@ -438,8 +458,98 @@ def delete_truck(m, data, user):
     q("DELETE FROM trips WHERE truck_id=?", (tid,), commit=True)
     q("DELETE FROM incidents WHERE truck_id=?", (tid,), commit=True)
     q("UPDATE drivers SET truck_id=NULL WHERE truck_id=?", (tid,), commit=True)
+    q("DELETE FROM fuel WHERE truck_id=?", (tid,), commit=True)
+    q("DELETE FROM parts WHERE truck_id=?", (tid,), commit=True)
     q("DELETE FROM trucks WHERE id=?", (tid,), commit=True)
     return {"ok": True, "deleted": tid}
+
+
+# ---------------- maintenance : carburant et pièces ----------------
+@route("GET", r"/api/fuel")
+def fuel_list(m, data, user):
+    need(user, *ALL_ROLES)
+    rows = q("""SELECT f.*, k.plate FROM fuel f LEFT JOIN trucks k ON k.id=f.truck_id
+                ORDER BY f.date DESC, f.id DESC LIMIT 300""")
+    return rows
+
+
+@route("POST", r"/api/fuel")
+def fuel_add(m, data, user):
+    need(user, *STAFF_ROLES)
+    tid = integer(data, "truck_id", 0, required=True)
+    if not q("SELECT 1 FROM trucks WHERE id=?", (tid,), one=True):
+        raise ApiError(404, "Camion introuvable")
+    fid = q("INSERT INTO fuel(truck_id,date,liters,price,km,note) VALUES(?,?,?,?,?,?)",
+            (tid, iso_date(data, "date"), number(data, "liters", 0, gt=0),
+             number(data, "price", 0, ge=0), integer(data, "km", 0, 0),
+             str(data.get("note") or "").strip()[:120] or None), commit=True)
+    km = integer(data, "km", 0, 0)
+    if km:                                   # le compteur du camion suit le plein
+        q("UPDATE trucks SET km=? WHERE id=? AND (km IS NULL OR km < ?)", (km, tid, km), commit=True)
+    return 201, {"id": fid}
+
+
+@route("DELETE", r"/api/fuel/(\d+)")
+def fuel_del(m, data, user):
+    need(user, *STAFF_ROLES)
+    fid = int(m.group(1))
+    if not q("SELECT 1 FROM fuel WHERE id=?", (fid,), one=True):
+        raise ApiError(404, "Plein introuvable")
+    q("DELETE FROM fuel WHERE id=?", (fid,), commit=True)
+    return {"ok": True, "deleted": fid}
+
+
+@route("GET", r"/api/parts")
+def parts_list(m, data, user):
+    need(user, *ALL_ROLES)
+    return q("""SELECT p.*, k.plate FROM parts p LEFT JOIN trucks k ON k.id=p.truck_id
+                ORDER BY p.date DESC, p.id DESC LIMIT 300""")
+
+
+@route("POST", r"/api/parts")
+def parts_add(m, data, user):
+    need(user, *STAFF_ROLES)
+    tid = integer(data, "truck_id", 0, required=True)
+    if not q("SELECT 1 FROM trucks WHERE id=?", (tid,), one=True):
+        raise ApiError(404, "Camion introuvable")
+    pid = q("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
+            (tid, iso_date(data, "date"), text(data, "name", 2),
+             integer(data, "qty", 1, 1), number(data, "cost", 0, ge=0),
+             integer(data, "km", 0, 0), str(data.get("note") or "").strip()[:120] or None), commit=True)
+    return 201, {"id": pid}
+
+
+@route("DELETE", r"/api/parts/(\d+)")
+def parts_del(m, data, user):
+    need(user, *STAFF_ROLES)
+    pid = int(m.group(1))
+    if not q("SELECT 1 FROM parts WHERE id=?", (pid,), one=True):
+        raise ApiError(404, "Pièce introuvable")
+    q("DELETE FROM parts WHERE id=?", (pid,), commit=True)
+    return {"ok": True, "deleted": pid}
+
+
+@route("GET", r"/api/maintenance")
+def maintenance(m, data, user):
+    """Synthese par camion : kilometrage, carburant, consommation, pieces."""
+    need(user, *ALL_ROLES)
+    out = []
+    for k in q("SELECT * FROM trucks ORDER BY id"):
+        tid = k["id"]
+        f = q("""SELECT COUNT(*) n, COALESCE(SUM(liters),0) l, COALESCE(SUM(price),0) c,
+                        MIN(km) k1, MAX(km) k2, MAX(date) last
+                 FROM fuel WHERE truck_id=?""", (tid,), one=True)
+        p = q("""SELECT COUNT(*) n, COALESCE(SUM(cost),0) c, MAX(date) last
+                 FROM parts WHERE truck_id=?""", (tid,), one=True)
+        parcourus = (f["k2"] - f["k1"]) if (f["k1"] and f["k2"]) else 0
+        conso = round(f["l"] / parcourus * 100, 1) if parcourus > 0 else None
+        out.append({"truck_id": tid, "plate": k["plate"], "type": k["type"],
+                    "km": k["km"] or 0, "service": k["service"], "ins": k["ins"],
+                    "fuel_liters": round(f["l"], 1), "fuel_cost": round(f["c"], 2),
+                    "fuel_count": f["n"], "last_fuel": f["last"], "conso": conso,
+                    "parts_count": p["n"], "parts_cost": round(p["c"], 2), "last_part": p["last"],
+                    "cost_per_km": round(((f["c"] + p["c"]) / parcourus), 2) if parcourus > 0 else None})
+    return out
 
 
 @route("GET", r"/api/drivers")
