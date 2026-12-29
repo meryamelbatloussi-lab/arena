@@ -93,6 +93,21 @@
     const wLab = i => { const d = new Date(start); d.setDate(d.getDate() + 7 * i); return "sem. " + d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }); };
     const gaugeLen = Math.PI * 54;
 
+    const madI = n => nb(Math.round(n || 0)) + " MAD";
+    const totalCout = cFuel + cParts;
+    const coutMoyen = s.length ? totalCout / s.length : null;
+
+    // coût par camion : carburant (bleu) + pièces (orange), barres empilées
+    const coutRows = [...s].sort((a, b) => ((b.fuel_cost || 0) + (b.parts_cost || 0)) - ((a.fuel_cost || 0) + (a.parts_cost || 0)));
+    const maxCout = Math.max(...coutRows.map(x => (x.fuel_cost || 0) + (x.parts_cost || 0)), 1);
+    const bars = coutRows.map(x => {
+      const cf = x.fuel_cost || 0, cp = x.parts_cost || 0;
+      return `<div class="dcrow"><span class="dcplate">${esc(x.plate)}</span>
+        <span class="dcbar"><i style="width:${(cf / maxCout * 100).toFixed(1)}%;background:#3E9FB8"></i><i style="width:${(cp / maxCout * 100).toFixed(1)}%;background:#E9A23B"></i></span>
+        <b>${madI(cf + cp)}</b>
+        <small>${x.cost_per_km != null ? nb2(x.cost_per_km) + " MAD/km" : "—"}</small></div>`;
+    }).join("");
+
     const card = (t, v, sub) => `<div class="dcard"><div class="dcap">${t}</div><div class="dnum">${v}</div><div class="dsub">${sub || ""}</div></div>`;
     const chart = (t, sub, svg, axis) =>
       `<div class="dcard wc"><div class="dcap">${t}</div><div class="dsub">${sub}</div>${svg}
@@ -100,11 +115,13 @@
 
     host.innerHTML = [
       card("Kilométrage flotte", nb(km) + " km", s.length + " camions suivis"),
-      card("Carburant consommé", nb(litres) + " L", mad(cFuel)),
+      card("Carburant consommé", nb(litres) + " L", s.length ? "sur les pleins enregistrés" : "—"),
       card("Consommation moyenne", consoMoy ? nb(consoMoy) + " L/100" : "—", "litres / km suivis"),
-      card("Pièces de rechange", String(nParts), mad(cParts)),
-      card("Coût au kilomètre", coutKm ? nb2(coutKm) + " MAD/km" : "—", "carburant + pièces"),
       card("Entretien à prévoir", String(proche + retard), (retard ? retard + " en retard · " : "") + "sous 30 jours"),
+      card("Coût carburant", madI(cFuel), litres ? nb(litres) + " L achetés" : "aucun plein"),
+      card("Coût pièces &amp; entretien", madI(cParts), nParts + " pièce(s) / réparation(s)"),
+      card("Coût total flotte", madI(totalCout), "carburant + pièces"),
+      card("Coût au kilomètre", coutKm ? nb2(coutKm) + " MAD/km" : "—", "tous les coûts ÷ km suivis"),
       `<div class="dcard"><div class="dcap">Entretiens à jour</div>
         <svg viewBox="0 0 160 98" class="dgauge"><defs>
           <linearGradient id="mt-gauge" x1="0" y1="0" x2="1" y2="0">
@@ -122,6 +139,10 @@
           <div><span style="background:#3E9FB8"></span>Normal 30–40 <b>${pN}%</b><small>${norm}</small></div>
           <div><span style="background:#E9A23B"></span>Élevée &gt; 40 <b>${pH}%</b><small>${haut}</small></div>
         </div></div>`,
+      `<div class="dcard wc"><div class="dcap">Coût par camion</div>
+        <div class="dsub">carburant + pièces · moyenne ${coutMoyen ? madI(coutMoyen) : "—"} par camion</div>
+        <div class="dleg2"><span><i style="background:#3E9FB8"></i>Carburant</span><span><i style="background:#E9A23B"></i>Pièces / entretien</span></div>
+        ${bars || '<p class="empty">Aucun coût enregistré.</p>'}</div>`,
       chart("Carburant par semaine", "litres des 8 dernières semaines", svgChart(bL, "#3E9FB8", "line"), [wLab(0), wLab(7)]),
       chart("Coût carburant par semaine", "MAD des 8 dernières semaines", svgChart(bC, "#2E5C8A", "area"), [wLab(0), wLab(7)]),
     ].join("");

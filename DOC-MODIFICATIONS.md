@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.13)
+# TMS — Documentation des modifications (version 2.1.14)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -253,6 +253,28 @@ Rien d'autre n'a été modifié.
 
 ---
 
+## 0 quindecies. Version 2.1.14 — les **coûts** dans le tableau de bord Maintenance
+
+Le tableau de bord de la page **Maintenance** a maintenant une **ligne entière consacrée aux coûts**, juste sous les indicateurs :
+
+| Carte | Ce qu'elle affiche |
+|---|---|
+| **Coût carburant** | total **MAD** payé pour les pleins (+ litres achetés) |
+| **Coût pièces & entretien** | total **MAD** des pièces / réparations (+ nombre) |
+| **Coût total flotte** | **carburant + pièces**, tous camions |
+| **Coût au kilomètre** | tous les coûts ÷ kilomètres suivis (**MAD/km**) |
+
+Et un **panneau « Coût par camion »** :
+
+- une **barre par camion**, classée du plus cher au moins cher ;
+- chaque barre est **empilée en deux couleurs** : **bleu = carburant**, **orange = pièces / entretien** ;
+- à droite : le **coût total du camion** en MAD et son **coût au km** ;
+- en sous-titre : la **moyenne par camion**.
+
+Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) que vous enregistrez : la mise à jour est immédiate. Rien d'autre n'a été modifié.
+
+---
+
 ## 1. Chauffeurs : modifier, supprimer, rapport
 
 **Où :** menu **Chauffeurs** → cliquez un chauffeur dans la liste de gauche.
@@ -374,7 +396,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 462 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 465 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 
