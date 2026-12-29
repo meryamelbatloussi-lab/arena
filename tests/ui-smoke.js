@@ -191,6 +191,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("bloc types supprimé    :", !win.document.querySelector("#f-types"));
   }
 
+  // --- recherche dans la flotte et chez les chauffeurs ---
+  {
+    win.go("flotte");
+    const f = win.document.querySelector("#f-search");
+    f.value = "citerne"; f.dispatchEvent(new win.Event("input"));
+    const vfl = [...win.document.querySelectorAll("#f-cards .vcard")].filter(c=>c.style.display!=="none").length;
+    f.value = ""; f.dispatchEvent(new win.Event("input"));
+    const tall = [...win.document.querySelectorAll("#f-cards .vcard")].filter(c=>c.style.display!=="none").length;
+    win.go("chauffeurs");
+    const d = win.document.querySelector("#d-search");
+    d.value = "hassan"; d.dispatchEvent(new win.Event("input"));
+    const vdr = [...win.document.querySelectorAll("#d-list .dcard")].filter(c=>c.style.display!=="none").length;
+    d.value = ""; d.dispatchEvent(new win.Event("input"));
+    const dall = [...win.document.querySelectorAll("#d-list .dcard")].filter(c=>c.style.display!=="none").length;
+    say("recherche flotte      :", vfl === 1, "| total :", tall,
+        "| recherche chauffeur :", vdr === 1, "| total :", dall);
+  }
+
   // --- itinéraire : bouton « ma position » + tracé qui s'affiche (repli sans tuiles) ---
   win.go("route");
   {

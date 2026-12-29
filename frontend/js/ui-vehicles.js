@@ -20,7 +20,8 @@ const ICON_DEL  = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" s
 // ---- une carte véhicule : mêmes informations que les cartes du catalogue de types ----
 function vehCard(k){
   const t = typeOf(k.type), ton = tonOf(k);
-  return `<div class="vcard vveh" data-vid="${k.id}">
+  const srch = [k.plate, k.type, t.name, t.desc, ton+" t", (drivers.find(d=>d.truck===k.id)||{}).name || ""].join(" ");
+  return `<div class="vcard vveh" data-vid="${k.id}" data-srch="${esc(srch)}">
     <div class="vimg"><img src="${esc(photoOf(k))}" alt="${esc(k.type)}" loading="lazy"
          onerror="this.onerror=null;this.src='${t.img}'"></div>
     <b>${esc(k.type)}</b>
@@ -427,5 +428,73 @@ $("r-form").onsubmit = async e => {
   };
 };
 showPos();
+
+// ===================== 3) RECHERCHE — FLOTTE & CHAUFFEURS =====================
+// Un champ de recherche par page : on tape une plaque, un type, un nom de chauffeur,
+// un téléphone ou un numéro de permis, et la liste se filtre pendant la frappe.
+const SEARCH_STYLE = `<style>
+.search{display:flex;align-items:center;gap:8px;margin:0 0 14px;max-width:420px}
+.search input{flex:1;padding:10px 12px;border:1px solid var(--line,#D5DFE6);border-radius:6px;font:inherit}
+.search button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:18px;line-height:1;padding:2px 4px}
+.search-empty{color:var(--muted);font-size:13px;margin:-6px 0 12px;display:none}
+</style>`;
+document.head.insertAdjacentHTML("beforeend", SEARCH_STYLE);
+
+document.querySelector("#p-flotte .head").insertAdjacentHTML("afterend",
+  `<div class="search"><input id="f-search" type="search" placeholder="Rechercher une plaque, un type, un chauffeur… (Ctrl+K)" autocomplete="off"><button type="button" id="f-clear" title="Effacer">✕</button></div>
+   <p class="search-empty" id="f-empty">Aucun véhicule ne correspond à cette recherche.</p>`);
+document.querySelector("#p-chauffeurs .head").insertAdjacentHTML("afterend",
+  `<div class="search"><input id="d-search" type="search" placeholder="Rechercher un chauffeur, un téléphone, un camion… (Ctrl+K)" autocomplete="off"><button type="button" id="d-clear" title="Effacer">✕</button></div>
+   <p class="search-empty" id="d-empty">Aucun chauffeur ne correspond à cette recherche.</p>`);
+
+const normTxt = v => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+let qFleet = "", qDrv = "";
+
+function filterFleet(){
+  const nq = normTxt(qFleet);
+  let shown = 0;
+  document.querySelectorAll("#f-cards .vcard").forEach(c => {
+    const hit = !nq || normTxt(c.dataset.srch || c.textContent).includes(nq);
+    c.style.display = hit ? "" : "none"; if (hit) shown++;
+  });
+  document.querySelectorAll("#f-body tr").forEach((tr, i) => {
+    const k = trucks[i]; if (!k) return;
+    const d = drivers.find(x => x.truck === k.id) || {};
+    const hay = normTxt([k.plate, k.type, d.name].join(" "));
+    tr.style.display = (!nq || hay.includes(nq)) ? "" : "none";
+  });
+  $("f-empty").style.display = (nq && shown === 0) ? "block" : "none";
+}
+function filterDrivers(){
+  const nq = normTxt(qDrv);
+  let shown = 0;
+  document.querySelectorAll("#d-list .dcard").forEach(b => {
+    const d = drivers.find(x => x.id === +b.dataset.d) || {};
+    const k = trucks.find(x => x.id === d.truck) || {};
+    const hay = normTxt([d.name, d.tel, d.permis, k.plate, k.type].join(" "));
+    const hit = !nq || hay.includes(nq);
+    b.style.display = hit ? "" : "none"; if (hit) shown++;
+  });
+  $("d-empty").style.display = (nq && shown === 0) ? "block" : "none";
+}
+
+$("f-search").oninput = e => { qFleet = e.target.value; filterFleet(); };
+$("d-search").oninput = e => { qDrv = e.target.value; filterDrivers(); };
+$("f-clear").onclick = () => { qFleet = ""; $("f-search").value = ""; filterFleet(); $("f-search").focus(); };
+$("d-clear").onclick = () => { qDrv = ""; $("d-search").value = ""; filterDrivers(); $("d-search").focus(); };
+// Ctrl+K : on saute dans la recherche de la page affichée
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){
+    const page = document.querySelector(".page.on");
+    const box = page && page.id === "p-chauffeurs" ? $("d-search") : (page && page.id === "p-flotte" ? $("f-search") : null);
+    if (box){ e.preventDefault(); box.focus(); box.select(); }
+  }
+});
+
+const afterFleet = renderFleet;
+renderFleet = () => { afterFleet(); filterFleet(); };
+const afterDrivers = renderDrivers;
+renderDrivers = () => { afterDrivers(); filterDrivers(); };
+
 renderAll();
 })();

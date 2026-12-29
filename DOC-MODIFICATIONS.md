@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.7)
+# TMS — Documentation des modifications (version 2.1.8)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -138,6 +138,18 @@ Ces vitesses sont dans `frontend/js/app.js` (`TYPES_FLOTTE`, champ `vit`) et se 
 
 Exemple vérifié avec une réponse OSRM réelle (Agadir → Casablanca, 240 km) :
 `Type de route : autoroute A3 sur 150 km (63 %) · route nationale sur 90 km` — `Péage estimé : ≈ 200 MAD (classe 4, 150 km × 1,33 MAD/km)`.
+
+---
+
+## 0 nonies. Version 2.1.8 — recherche dans la flotte et chez les chauffeurs
+
+| Où | Ce qui a été ajouté |
+|---|---|
+| **Flotte** | Un champ **« Rechercher une plaque, un type, un chauffeur… »** au-dessus des cartes : la liste se filtre pendant la frappe (cartes **et** tableau). |
+| **Chauffeurs** | Un champ **« Rechercher un chauffeur, un téléphone, un camion… »** au-dessus de la liste : nom, téléphone, permis, plaque ou type du camion. |
+| **Détails pratiques** | Insensible à la casse et aux accents (`benali`, `BENALI`, `Bénali`), bouton ✕ pour effacer, message « Aucun … ne correspond » quand rien ne sort, et raccourci **Ctrl + K** pour sauter dans la recherche de la page affichée. |
+
+Rien d'autre n'a été changé : les données, le planning, les commandes et les factures sont identiques.
 
 ---
 
