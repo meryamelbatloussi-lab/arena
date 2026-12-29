@@ -185,6 +185,27 @@ def init_db():
                           (*x, i))
             c.execute("INSERT INTO settings VALUES('tva','20'),('company','TMS')")
             c.commit()
+        if not c.execute("SELECT 1 FROM fuel").fetchone():        # carburant + pièces de démonstration
+            ids = [r["id"] for r in c.execute("SELECT id FROM trucks ORDER BY id")]
+            for k in c.execute("SELECT id, km, tonnage FROM trucks ORDER BY id").fetchall():
+                conso = 18 + (k["tonnage"] or 10) * 0.9           # L/100 km environ
+                dist, total = 4000, 0
+                total = round(conso * dist / 100)
+                for off, part, dk in ((15, 0.55, dist), (4, 0.45, 0)):
+                    litres = round(total * part, 1)
+                    c.execute("INSERT INTO fuel(truck_id,date,liters,price,km,note) VALUES(?,?,?,?,?,?)",
+                              (k["id"], d(-off), litres, round(litres * 13.4, 2),
+                               max(0, (k["km"] or 0) - dk), "Plein gasoil"))
+                c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
+                          (k["id"], d(-30), "Vidange + filtre à huile", 1, 850,
+                           max(0, (k["km"] or 0) - 3200), "Entretien périodique"))
+            if len(ids) >= 1:
+                c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
+                          (ids[0], d(-12), "Plaquettes de frein avant", 2, 1450, 181000, "Usure normale"))
+            if len(ids) >= 3:
+                c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
+                          (ids[2], d(-6), "Recharge gaz frigo", 1, 2200, 141200, "Groupe frigorifique"))
+            c.commit()
     finally:
         c.close()
 
@@ -195,7 +216,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="TMS API", version="2.1.0", lifespan=lifespan)
+app = FastAPI(title="TMS API", version="2.1.14", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS", "*").split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
