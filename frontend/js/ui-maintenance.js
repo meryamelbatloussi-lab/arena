@@ -152,8 +152,7 @@
   const kmOfTruck = id => { const k = trucks.find(x => x.id === id); return k ? (k.km || 0) : 0; };
 
   function openFuel(id) {
-    $("mt-part-box").style.display = "none";
-    $("mt-fuel-box").style.display = "block";
+    $("mt-fuel-box").style.display = "block";   // les deux formulaires peuvent rester ouverts
     fillTrucks($("mt-f-truck"), id || (MT.summary[0] || {}).truck_id);
     $("mt-f-date").value = todayISO();
     $("mt-f-km").value = kmOfTruck(+$("mt-f-truck").value) + 600;
@@ -162,7 +161,6 @@
     if ($("mt-fuel-box").scrollIntoView) $("mt-fuel-box").scrollIntoView({ behavior: "smooth", block: "center" });
   }
   function openPart(id) {
-    $("mt-fuel-box").style.display = "none";
     $("mt-part-box").style.display = "block";
     fillTrucks($("mt-p-truck"), id || (MT.summary[0] || {}).truck_id);
     $("mt-p-date").value = todayISO();

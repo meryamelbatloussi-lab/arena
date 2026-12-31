@@ -228,6 +228,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const after = win.document.querySelectorAll("#mt-fuels tr").length;
     say("maintenance           :", cards, "fiches camion | formulaire :", formVisible,
         "| plein ajouté :", after > before, before, "->", after, "|", win.document.getElementById("toast").textContent);
+    // formulaire « pièce de rechange » : même carte que le plein, les deux restent ouvertes
+    win.document.querySelector("#mt-fuel-btn").click();      // on rouvre le plein...
+    win.document.querySelector("#mt-part-btn").click();      // ...puis la pièce
+    await sleep(300);
+    const partVisible = win.document.querySelector("#mt-part-box").style.display === "block";
+    const fuelStillOpen = win.document.querySelector("#mt-fuel-box").style.display === "block";
+    const partFields = win.document.querySelectorAll("#mt-part-form input, #mt-part-form select").length;
+    const pBefore = win.document.querySelectorAll("#mt-parts tr").length;
+    win.document.querySelector("#mt-p-truck").value = ev("trucks[0].id");
+    win.document.querySelector("#mt-p-name").value = "Filtre a huile";
+    win.document.querySelector("#mt-p-cost").value = "450";
+    win.document.querySelector("#mt-p-km").value = String(ev("trucks[0].km") + 100);
+    win.document.querySelector("#mt-part-form").dispatchEvent(new win.Event("submit"));
+    await sleep(1200);
+    const pAfter = win.document.querySelectorAll("#mt-parts tr").length;
+    say("pièce de rechange     :", partVisible, "| plein toujours ouvert :", fuelStillOpen,
+        "| champs :", partFields, "| pièce ajoutée :", pAfter > pBefore, pBefore, "->", pAfter,
+        "|", win.document.getElementById("toast").textContent);
     say("synthèse maintenance  :", heroNums.length, "chiffres =", heroTxt,
         "| répartition :", splitBars === 2, "| définitions :", defs,
         "| total flotte :", totalBar === 1 && /TOTAL FLOTTE/.test(totalsTxt),

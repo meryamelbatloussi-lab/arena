@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.19-single"
+VERSION = "2.1.20-single"
 HERE = Path(__file__).resolve().parent
 
 # Lancement sans fenetre noire (pythonw.exe sous Windows) : stdout/stderr valent None.

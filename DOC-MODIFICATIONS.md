@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.19)
+# TMS — Documentation des modifications (version 2.1.20)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -275,6 +275,26 @@ Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) 
 
 ---
 
+## 0 unviciesies. Version 2.1.20 — formulaire **pièce de rechange** à la même enseigne que le plein
+
+Les deux saisies sont maintenant **deux cartes jumelles, côte à côte** :
+
+| Formulaire | Champs | Bouton |
+|---|---|---|
+| **Nouveau plein** | Camion · Date · Litres · Prix total (MAD) · Kilométrage | « Enregistrer le plein » |
+| **Nouvelle pièce / réparation** | Camion · Date · Désignation · Quantité · Coût total (MAD) · Kilométrage | « Enregistrer la pièce » |
+
+- Même mise en page, même grille, même bouton principal pleine largeur : on ne peut pas les confondre.
+- **Les deux formulaires peuvent rester ouverts en même temps** (avant, ouvrir l'un fermait l'autre) —
+  pratique pour saisir un plein et une pièce à la suite.
+- Le bouton du bandeau s'appelle désormais « **+ Pièce de rechange** ».
+- Sur écran étroit (< 960 px), les deux cartes passent l'une sous l'autre.
+
+Chaque fiche camion garde ses raccourcis « + Plein » / « + Pièce » qui ouvrent le bon formulaire
+avec le camion déjà sélectionné.
+
+---
+
 ## 0 vicies. Version 2.1.19 — nouvelle identité visuelle de la page Maintenance
 
 La page abandonne le style « grille de cartes + tableau dense » (type Power BI) pour une fiche
@@ -507,7 +527,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 472 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 473 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 
