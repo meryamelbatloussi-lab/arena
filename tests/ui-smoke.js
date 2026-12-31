@@ -212,9 +212,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const rows = win.document.querySelectorAll("#mt-body tr").length;
     const cards = win.document.querySelectorAll("#mt-kpis .dcard").length;
     const nums = win.document.querySelectorAll("#mt-kpis .dnum").length;
-    const charts = win.document.querySelectorAll("#mt-kpis svg.dsvg").length;
-    const gauge = win.document.querySelectorAll("#mt-kpis svg.dgauge").length;
-    const stack = win.document.querySelectorAll("#mt-kpis .dstack i").length;
+    const defs = win.document.querySelectorAll(".mt-defs div").length;
+    const foot = win.document.querySelectorAll("#mt-foot tr").length;
+    const head = win.document.querySelectorAll("#p-maintenance thead th").length;
     const dashTxt = (win.document.getElementById("mt-kpis").textContent || "").replace(/\s+/g, " ").trim();
     win.document.querySelector("#mt-fuel-btn").click();
     const formVisible = win.document.querySelector("#mt-fuel-box").style.display === "block";
@@ -229,12 +229,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("maintenance           :", rows, "camions | formulaire :", formVisible,
         "| plein ajouté :", after > before, before, "->", after, "|", win.document.getElementById("toast").textContent);
     const costRows = win.document.querySelectorAll("#mt-kpis .dcrow").length;
-    say("tableau de bord       :", cards, "cartes |", nums, "chiffres |", charts, "graphiques |",
-        "jauge :", gauge === 1, "| barre :", stack === 3,
-        "| conso/répartition :", /CONSOMMATION MOYENNE/i.test(dashTxt) && /RÉPARTITION PAR CONSOMMATION/i.test(dashTxt),
-        "| coût/km :", /COÛT AU KILOMÈTRE/i.test(dashTxt));
-    say("coûts                 :", /COÛT CARBURANT/i.test(dashTxt), "/", /COÛT PIÈCES/i.test(dashTxt), "/",
-        /COÛT TOTAL FLOTTE/i.test(dashTxt), "| camions en barres :", costRows,
+    say("synthèse maintenance  :", cards, "cartes |", nums, "chiffres | définitions :", defs,
+        "| total flotte :", foot === 1, "| colonnes :", head,
+        "| conso :", /CONSOMMATION MOYENNE/i.test(dashTxt), "| coût/km :", /COÛT AU KILOMÈTRE/i.test(dashTxt));
+    say("coûts                 :", /CARBURANT/i.test(dashTxt), "/", /PIÈCES DE RECHANGE/i.test(dashTxt), "/",
+        /COÛT TOTAL/i.test(dashTxt), "| camions en barres :", costRows,
         "| une barre par camion :", costRows === ev("trucks.length"));
   }
 

@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.17-single"
+VERSION = "2.1.18-single"
 HERE = Path(__file__).resolve().parent
 
 # Lancement sans fenetre noire (pythonw.exe sous Windows) : stdout/stderr valent None.
@@ -556,7 +556,10 @@ def maintenance(m, data, user):
                     "km": k["km"] or 0, "service": k["service"], "ins": k["ins"],
                     "fuel_liters": round(f["l"], 1), "fuel_cost": round(f["c"], 2),
                     "fuel_count": f["n"], "last_fuel": f["last"], "conso": conso,
+                    "km_parcourus": parcourus,
+                    "price_avg": round(f["c"] / f["l"], 2) if f["l"] else None,
                     "parts_count": p["n"], "parts_cost": round(p["c"], 2), "last_part": p["last"],
+                    "total_cost": round(f["c"] + p["c"], 2),
                     "cost_per_km": round(((f["c"] + p["c"]) / parcourus), 2) if parcourus > 0 else None})
     return out
 

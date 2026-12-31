@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.16)
+# TMS — Documentation des modifications (version 2.1.18)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -275,6 +275,42 @@ Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) 
 
 ---
 
+## 0 undevicies. Version 2.1.18 — page **Maintenance** clarifiée (km, carburant, consommation, pièces, coût)
+
+La page était surchargée (jauge, répartition, deux courbes hebdomadaires, chiffres sans explication).
+Elle est réorganisée en 5 blocs, dans l'ordre de lecture :
+
+**1. Six cartes de synthèse** (un seul chiffre par carte, avec son unité et sa légende)
+
+| Carte | Contenu | Sous-titre |
+|---|---|---|
+| Kilométrage flotte | total des compteurs (km) | nombre de camions |
+| Carburant | litres achetés | nombre de pleins + montant payé |
+| Consommation moyenne | L/100 km | km réellement parcourus |
+| Pièces de rechange | coût total (MAD) | nombre de pièces / réparations |
+| Coût total | carburant + pièces (MAD) | détail des deux postes |
+| Coût au kilomètre | MAD/km | coût total ÷ km parcourus |
+
+**2. Encadré « Comment lire ces chiffres »** — 5 définitions en une phrase : kilométrage, carburant,
+consommation (litres ÷ km × 100), pièces de rechange, coût (et coût au km).
+
+**3. Tableau « Par camion »** — 10 colonnes explicites :
+Camion · Kilométrage · Carburant (L + nb de pleins) · Consommation (L/100 + km de référence) ·
+Coût carburant (MAD + prix moyen au litre) · Pièces de rechange (nb + coût) · **Coût total** ·
+Coût / km · Entretien · Actions (+ Plein, + Pièce).
+Une **ligne bleue « TOTAL FLOTTE »** ferme le tableau (somme de tous les camions).
+
+**4. Coût par camion** en barres empilées (carburant bleu + pièces orange), triées du plus cher au moins cher.
+
+**5. Derniers pleins** et **dernières pièces de rechange** — tableaux séparés, chaque ligne supprimable.
+
+Retiré pour rester lisible : jauge « entretiens à jour », barre « répartition par consommation »,
+courbe « carburant par semaine », courbe « coût carburant par semaine ». Les informations correspondantes
+restent disponibles : l'entretien est dans la colonne « Entretien », la consommation dans les cartes et le tableau.
+Côté API, `/api/maintenance` renvoie en plus `km_parcourus`, `price_avg` (prix moyen du litre) et `total_cost`.
+
+---
+
 ## 0 duodevicies. Version 2.1.16 — carte **gratuite sans clé d'API** (Plan / Satellite)
 
 Le fournisseur de tuiles CARTO demande désormais une clé d'API : la carte affichait le filigrane
@@ -446,7 +482,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 471 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 469 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 

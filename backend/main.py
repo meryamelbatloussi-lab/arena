@@ -216,7 +216,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="TMS API", version="2.1.17", lifespan=lifespan)
+app = FastAPI(title="TMS API", version="2.1.18", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS", "*").split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -468,7 +468,10 @@ def maintenance(u=Depends(ANY)):
                     "fuel_liters": round(f["l"], 1), "fuel_cost": round(f["c"], 2),
                     "fuel_count": f["n"], "last_fuel": f["last"],
                     "conso": round(f["l"] / parcourus * 100, 1) if parcourus > 0 else None,
+                    "km_parcourus": parcourus,
+                    "price_avg": round(f["c"] / f["l"], 2) if f["l"] else None,
                     "parts_count": p["n"], "parts_cost": round(p["c"], 2), "last_part": p["last"],
+                    "total_cost": round(f["c"] + p["c"], 2),
                     "cost_per_km": round(((f["c"] + p["c"]) / parcourus), 2) if parcourus > 0 else None})
     return out
 

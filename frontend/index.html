@@ -212,6 +212,14 @@ nav a.on{background:var(--blue-l);color:var(--blue-d);border-left-color:var(--bl
 .dcbar i{display:block;height:100%}
 .dcrow b{width:96px;text-align:right;color:#2F3B4A;font-size:12px}
 .dcrow small{width:84px;text-align:right;color:#9AA6B2;font-size:10.5px}
+.mt-help .mt-defs{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin-top:10px}
+.mt-defs div{background:#F7FAFC;border:1px solid #E7ECF2;border-radius:8px;padding:10px 12px}
+.mt-defs b{display:block;font-size:11px;color:#2E5C8A;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.mt-defs span{font-size:12px;color:#5A6B7F;line-height:1.45}
+.mtable{overflow-x:auto}
+.mtable table{min-width:1020px}
+.mt-total td{background:#EEF4F9;border-top:2px solid #D6E2EE;color:#24486B}
+.mt-total b{color:#24486B}
 @media(max-width:640px){.dcplate{width:74px;flex:0 0 74px}.dcrow b{width:80px}.dcrow small{display:none}}
 </style>
 <style>
@@ -311,6 +319,14 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
         <button class="btn" id="mt-fuel-btn">+ Plein de carburant</button>
         <button class="btn ghost" id="mt-part-btn">+ Pièce / réparation</button></div></div>
     <div class="mdash" id="mt-kpis"></div>
+    <div class="box mt-help"><h2>Comment lire ces chiffres</h2>
+      <div class="mt-defs">
+        <div><b>Kilométrage</b><span>Compteur du camion, en km (fiche du camion ou dernier plein).</span></div>
+        <div><b>Carburant</b><span>Litres achetés et montant payé, d’après les pleins enregistrés.</span></div>
+        <div><b>Consommation</b><span>Litres ÷ km parcourus × 100 = L/100 km, calculée entre le premier et le dernier plein.</span></div>
+        <div><b>Pièces de rechange</b><span>Nombre de pièces / réparations enregistrées et leur coût.</span></div>
+        <div><b>Coût</b><span>Carburant + pièces. « Coût au km » = coût total ÷ km parcourus.</span></div>
+      </div></div>
     <div class="box" id="mt-fuel-box" style="display:none"><h2>Nouveau plein</h2><form class="form" id="mt-fuel-form">
       <label>Camion<select id="mt-f-truck"></select></label>
       <label>Date<input id="mt-f-date" type="date" required></label>
@@ -326,11 +342,14 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
       <label>Coût (MAD)<input id="mt-p-cost" type="number" min="0" step="0.01" required></label>
       <label>Kilométrage<input id="mt-p-km" type="number" min="0"></label>
       <button class="btn" type="submit">Enregistrer</button></form></div>
-    <div class="box"><h2>Par camion</h2><p class="sub">Kilométrage, carburant consommé, consommation moyenne et pièces de rechange</p>
-      <table><thead><tr><th>Camion</th><th>Kilométrage</th><th>Carburant</th><th>Consommation</th>
-        <th>Coût carburant</th><th>Pièces</th><th>Entretien</th><th>Actions</th></tr></thead><tbody id="mt-body"></tbody></table></div>
-    <div class="box"><h2>Derniers pleins</h2><table><thead><tr><th>Date</th><th>Camion</th><th>Litres</th><th>Prix</th><th>Km</th><th></th></tr></thead><tbody id="mt-fuels"></tbody></table></div>
-    <div class="box"><h2>Dernières pièces</h2><table><thead><tr><th>Date</th><th>Camion</th><th>Désignation</th><th>Qté</th><th>Coût</th><th>Km</th><th></th></tr></thead><tbody id="mt-parts"></tbody></table></div>
+    <div class="box"><h2>Par camion</h2><p class="sub">Une ligne par camion · la dernière ligne bleue donne le total de la flotte</p>
+      <div class="mtable"><table><thead><tr><th>Camion</th><th>Kilométrage</th><th>Carburant</th><th>Consommation</th>
+        <th>Coût carburant</th><th>Pièces de rechange</th><th>Coût total</th><th>Coût / km</th><th>Entretien</th><th>Actions</th></tr></thead>
+        <tbody id="mt-body"></tbody><tfoot id="mt-foot"></tfoot></table></div></div>
+    <div class="box"><h2>Derniers pleins de carburant</h2><p class="sub">Chaque plein enregistré · supprimable</p>
+      <div class="mtable"><table><thead><tr><th>Date</th><th>Camion</th><th>Litres</th><th>Prix payé</th><th>Kilométrage</th><th></th></tr></thead><tbody id="mt-fuels"></tbody></table></div></div>
+    <div class="box"><h2>Dernières pièces de rechange</h2><p class="sub">Pièces et réparations · supprimables</p>
+      <div class="mtable"><table><thead><tr><th>Date</th><th>Camion</th><th>Désignation</th><th>Qté</th><th>Coût</th><th>Kilométrage</th><th></th></tr></thead><tbody id="mt-parts"></tbody></table></div></div>
   </div>
 
   <div class="page" id="p-facturation">
@@ -362,13 +381,13 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
 <div class="modal hide" id="modal"><div class="modal-box"><button class="mx" id="modal-x" type="button" aria-label="Fermer">✕</button><div id="modal-body"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/api.js?v=2.1.17"></script>
-<script src="js/app.js?v=2.1.17"></script>
-<script src="js/ui-panel.js?v=2.1.17"></script>
-<script src="js/ui-drivers-photos.js?v=2.1.17"></script>
-<script src="js/ui-vehicles.js?v=2.1.17"></script>
-<script src="js/ui-reports.js?v=2.1.17"></script>
-<script src="js/ui-alerts-dash.js?v=2.1.17"></script>
-<script src="js/ui-maintenance.js?v=2.1.17"></script>
+<script src="js/api.js?v=2.1.18"></script>
+<script src="js/app.js?v=2.1.18"></script>
+<script src="js/ui-panel.js?v=2.1.18"></script>
+<script src="js/ui-drivers-photos.js?v=2.1.18"></script>
+<script src="js/ui-vehicles.js?v=2.1.18"></script>
+<script src="js/ui-reports.js?v=2.1.18"></script>
+<script src="js/ui-alerts-dash.js?v=2.1.18"></script>
+<script src="js/ui-maintenance.js?v=2.1.18"></script>
 </body>
 </html>
