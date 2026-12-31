@@ -216,7 +216,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="TMS API", version="2.1.20", lifespan=lifespan)
+app = FastAPI(title="TMS API", version="2.1.21", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS", "*").split(","),
                    allow_methods=["*"], allow_headers=["*"])
 

@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.20)
+# TMS — Documentation des modifications (version 2.1.21)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -275,6 +275,25 @@ Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) 
 
 ---
 
+## 0 duovicies. Version 2.1.21 — bandeau **tableau de bord** + **recherche de camion** (Maintenance)
+
+**1. Le bandeau est devenu un vrai tableau de bord** (au lieu de 3 chiffres) :
+
+- **5 chiffres** : Coût total · Coût au km · Consommation · Kilométrage · nombre de camions ;
+- **3 pastilles** : `Carburant 161 363 MAD` · `Pièces 20 900 MAD · 20` ·
+  `Entretien : 2 en retard` (ou « bientôt » / « à jour ») ;
+- les deux boutons de saisie restent à droite du titre.
+
+**2. Recherche instantanée** (champ blanc en bas du bandeau) :
+
+- filtre sur la **plaque**, le **type de camion** ou le **nom du chauffeur** (accents et majuscules ignorés) ;
+- **tous les chiffres suivent la sélection** : le bandeau, la répartition carburant/pièces,
+  les fiches camion et le bandeau de total (qui devient « TOTAL SÉLECTION ») ;
+- message clair si rien ne correspond : « Aucun camion ne correspond à … » ;
+- bouton **×** pour effacer et revenir à la flotte entière.
+
+---
+
 ## 0 unviciesies. Version 2.1.20 — formulaire **pièce de rechange** à la même enseigne que le plein
 
 Les deux saisies sont maintenant **deux cartes jumelles, côte à côte** :
@@ -527,7 +546,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 473 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 478 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 

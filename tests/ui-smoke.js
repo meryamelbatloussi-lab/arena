@@ -246,6 +246,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("pièce de rechange     :", partVisible, "| plein toujours ouvert :", fuelStillOpen,
         "| champs :", partFields, "| pièce ajoutée :", pAfter > pBefore, pBefore, "->", pAfter,
         "|", win.document.getElementById("toast").textContent);
+    // recherche : plaque, type ou chauffeur
+    const allCards = win.document.querySelectorAll("#mt-cards .mtcard").length;
+    const search = win.document.querySelector("#mt-search");
+    const plate = ev("trucks[0].plate");
+    search.value = plate; search.dispatchEvent(new win.Event("input"));
+    const oneCard = win.document.querySelectorAll("#mt-cards .mtcard").length;
+    const selTxt = (win.document.getElementById("mt-total").textContent || "").replace(/\s+/g, " ");
+    search.value = "zzzz"; search.dispatchEvent(new win.Event("input"));
+    const noneCard = win.document.querySelectorAll("#mt-cards .mtcard").length;
+    const emptyMsg = /Aucun camion ne correspond/i.test(win.document.getElementById("mt-cards").textContent);
+    win.document.querySelector("#mt-search-clear").click();
+    const backCards = win.document.querySelectorAll("#mt-cards .mtcard").length;
+    say("recherche maintenance :", allCards, "camions | plaque «" + plate + "» ->", oneCard,
+        "| total sélection :", /TOTAL SÉLECTION/.test(selTxt), "| inconnu ->", noneCard, "| message :", emptyMsg,
+        "| effacé ->", backCards === allCards);
     say("synthèse maintenance  :", heroNums.length, "chiffres =", heroTxt,
         "| répartition :", splitBars === 2, "| définitions :", defs,
         "| total flotte :", totalBar === 1 && /TOTAL FLOTTE/.test(totalsTxt),

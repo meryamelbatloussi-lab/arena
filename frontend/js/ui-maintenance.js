@@ -30,9 +30,23 @@
     } catch (e) { toast("Maintenance : " + Tms.msg(e)); }
   }
 
-  /* ---------------- totaux de la flotte ---------------- */
-  function totals() {
-    const s = MT.summary;
+  /* ---------------- recherche ---------------- */
+  let MTQ = "";
+  const norm = v => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const driverOf = id => {
+    const d = (window.drivers || []).find(x => x.truck === id);
+    return d ? d.name : "";
+  };
+  function filtered() {
+    if (!MTQ) return MT.summary;
+    const q = norm(MTQ).trim();
+    return MT.summary.filter(x => norm(x.plate).includes(q) || norm(x.type).includes(q)
+      || norm(driverOf(x.truck_id)).includes(q));
+  }
+
+  /* ---------------- totaux (flotte entière ou sélection) ---------------- */
+  function totals(list) {
+    const s = list || MT.summary;
     const km = sumBy(s, x => x.km);
     const litres = sumBy(s, x => x.fuel_liters);
     const cFuel = sumBy(s, x => x.fuel_cost);
@@ -48,15 +62,23 @@
   }
 
   /* ---------------- 1. bandeau : les 3 chiffres essentiels ---------------- */
-  function hero(T) {
+  function hero(T, rows) {
     const set = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+    const list = rows || MT.summary;
     set("mt-h-total", madI(T.total));
     set("mt-h-km", T.coutKm != null ? nb2(T.coutKm) + " MAD" : "—");
     set("mt-h-conso", T.conso != null ? nb(T.conso) + " L/100" : "—");
+    set("mt-h-kmt", nb(T.km) + " km");
+    set("mt-h-n", String(list.length));
+    set("mt-h-fuel", "Carburant " + madI(T.cFuel));
+    set("mt-h-parts", "Pièces " + madI(T.cParts) + " · " + T.nParts);
+    const retard = list.filter(x => { const d = days(x.service); return d !== null && d < 0; }).length;
+    const bientot = list.filter(x => { const d = days(x.service); return d !== null && d >= 0 && d <= 30; }).length;
+    set("mt-h-late", retard ? "Entretien : " + retard + " en retard" : bientot ? "Entretien : " + bientot + " bientôt" : "Entretien : à jour");
   }
 
   /* ---------------- 2. répartition carburant / pièces ---------------- */
-  function split(T) {
+  function split(T, n) {
     const host = $("mt-split"), leg = $("mt-split-leg"), sub = $("mt-split-sub");
     if (!host) return;
     const tot = T.total || 0;
@@ -69,7 +91,9 @@
     if (leg) leg.innerHTML = `
       <span><i style="background:#1E5A8A"></i>Carburant · ${madI(T.cFuel)} (${Math.round(pc)}%) · ${nb(T.litres)} L</span>
       <span><i style="background:#E9A23B"></i>Pièces · ${madI(T.cParts)} (${Math.round(pp)}%) · ${T.nParts} pièce(s)</span>`;
-    if (sub) sub.textContent = `${MT.summary.length} camions · ${nb(T.km)} km au compteur · coût total ${madI(T.total)}`;
+    const nbC = n === undefined ? MT.summary.length : n;
+    if (sub) sub.textContent = (MTQ ? `Sélection « ${MTQ} » · ${nbC} camion(s) · ` : `${nbC} camions · `)
+      + `${nb(T.km)} km au compteur · coût total ${madI(T.total)}`;
   }
 
   /* ---------------- 3. une fiche par camion ---------------- */
@@ -98,19 +122,21 @@
       </div></div>`;
   }
 
-  function cards() {
+  function cards(list) {
     const host = $("mt-cards");
     if (!host) return;
-    host.innerHTML = MT.summary.length ? MT.summary.map(truckCard).join("")
-      : '<p class="empty">Aucun camion dans la flotte.</p>';
+    const rows = list || MT.summary;
+    host.innerHTML = rows.length ? rows.map(truckCard).join("")
+      : `<p class="empty">${MTQ ? "Aucun camion ne correspond à « " + esc(MTQ) + " »." : "Aucun camion dans la flotte."}</p>`;
   }
 
   /* ---------------- 4. bandeau total flotte ---------------- */
-  function totalBar(T) {
+  function totalBar(T, n) {
     const host = $("mt-total");
     if (!host) return;
-    host.innerHTML = MT.summary.length ? `<div class="mttot">
-      <span>TOTAL FLOTTE · ${MT.summary.length} camions</span>
+    const nbC = n === undefined ? MT.summary.length : n;
+    host.innerHTML = nbC ? `<div class="mttot">
+      <span>${MTQ ? "TOTAL SÉLECTION" : "TOTAL FLOTTE"} · ${nbC} camions</span>
       <b>${nb(T.km)} km</b>
       <b>${nb(T.litres)} L · ${T.nFuel} pleins</b>
       <b>${T.conso != null ? nb(T.conso) + " L/100" : "—"}</b>
@@ -135,8 +161,9 @@
 
   function renderMaint() {
     if (!$("mt-cards")) return;
-    const T = totals();
-    hero(T); split(T); cards(); totalBar(T);
+    const rows = filtered();
+    const T = totals(rows);
+    hero(T, rows); split(T, rows.length); cards(rows); totalBar(T, rows.length);
     lists();
     document.querySelectorAll("[data-mfuel]").forEach(b => b.onclick = () => openFuel(+b.dataset.mfuel));
     document.querySelectorAll("[data-mpart]").forEach(b => b.onclick = () => openPart(+b.dataset.mpart));
@@ -189,7 +216,12 @@
   document.addEventListener("click", e => {
     if (e.target.id === "mt-fuel-btn") openFuel(0);
     if (e.target.id === "mt-part-btn") openPart(0);
+    if (e.target.id === "mt-search-clear") { $("mt-search").value = ""; MTQ = ""; renderMaint(); }
   });
+
+  // recherche : plaque, type de camion ou nom du chauffeur
+  const searchEl = $("mt-search");
+  if (searchEl) searchEl.addEventListener("input", () => { MTQ = searchEl.value; renderMaint(); });
 
   $("mt-fuel-form").onsubmit = async e => {
     e.preventDefault();
