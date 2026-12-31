@@ -6,6 +6,7 @@ touchée. Le test vérifie aussi que le frontend est bien servi par FastAPI.
 import os
 import tempfile
 
+os.environ["TMS_DEMO"] = "1"          # base de test : démo obligatoire
 os.environ["TMS_DB"] = tempfile.mktemp(suffix=".db")
 os.environ.setdefault("TMS_SECRET_FILE", tempfile.mktemp(suffix=".key"))
 

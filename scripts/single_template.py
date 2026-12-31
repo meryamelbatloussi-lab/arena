@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.23-single"
+VERSION = "2.1.24-single"
 HERE = Path(__file__).resolve().parent
 
 # Lancement sans fenetre noire (pythonw.exe sous Windows) : stdout/stderr valent None.
@@ -206,6 +206,12 @@ DEMO_ORDERS = [("Coopérative Argan", "Agadir", "Laâyoune", "6 palettes", 5),
 
 
 def init_db():
+    """Cree le schema. NE TOUCHE JAMAIS aux donnees existantes.
+
+    Les donnees de demonstration ne sont inserees QUE si TMS_DEMO=1
+    (option --demo) et seulement dans une base vide.
+    """
+    demo = os.getenv("TMS_DEMO") == "1"
     c = db()
     try:
         c.executescript(SCHEMA)
@@ -214,6 +220,8 @@ def init_db():
         if not c.execute("SELECT 1 FROM users").fetchone():
             c.execute("INSERT INTO users(email,pw,role,name) VALUES(?,?,?,?)",
                       ("youssef@atlas.ma", hash_pw(os.getenv("ADMIN_PASSWORD", "atlas2026")), "admin", "Youssef"))
+            c.commit()
+        if demo and not c.execute("SELECT 1 FROM trucks").fetchone():
             for plate, typ, km, svc, ins, ton in DEMO_TRUCKS:
                 c.execute("INSERT INTO trucks(plate,type,km,service,ins,tonnage) VALUES(?,?,?,?,?,?)",
                           (plate, typ, km, d(svc), d(ins), ton))
@@ -222,7 +230,7 @@ def init_db():
                           (name, tel, permis, d(exp), note, since, i))
             c.execute("INSERT INTO settings VALUES('tva','20'),('company','TMS')")
             c.commit()
-        if not c.execute("SELECT 1 FROM fuel").fetchone():       # carburant + pieces de demo
+        if demo and not c.execute("SELECT 1 FROM fuel").fetchone():     # carburant + pieces de demo
             for k in c.execute("SELECT id, type, km, tonnage FROM trucks ORDER BY id").fetchall():
                 conso = 18 + (k["tonnage"] or 10) * 0.9               # L/100 km environ
                 dist = 4000                                            # km entre le 1er et le dernier plein
@@ -233,14 +241,15 @@ def init_db():
                               (k["id"], d(-off), litres, round(litres * 13.4, 2),
                                max(0, (k["km"] or 0) - dk), "Plein gasoil"))
                 c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
-                          (k["id"], d(-30), "Vidange + filtre à huile", 1, 850,
-                           (k["km"] or 0) - 3200, "Entretien périodique"))
-            c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
-                      (1, d(-12), "Plaquettes de frein avant", 2, 1450, 181000, "Usure normale"))
-            c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
-                      (3, d(-6), "Recharge gaz frigo", 1, 2200, 141200, "Groupe frigorifique"))
+                          (k["id"], d(-30), "Vidange + filtre a huile", 1, 850,
+                           (k["km"] or 0) - 3200, "Entretien periodique"))
+            if c.execute("SELECT COUNT(*) n FROM trucks").fetchone()["n"] >= 3:
+                c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
+                          (1, d(-12), "Plaquettes de frein avant", 2, 1450, 181000, "Usure normale"))
+                c.execute("INSERT INTO parts(truck_id,date,name,qty,cost,km,note) VALUES(?,?,?,?,?,?,?)",
+                          (3, d(-6), "Recharge gaz frigo", 1, 2200, 141200, "Groupe frigorifique"))
             c.commit()
-        if not c.execute("SELECT 1 FROM trips").fetchone():      # semaine de demonstration
+        if demo and not c.execute("SELECT 1 FROM trips").fetchone():    # semaine de demonstration
             today = dt.date.today().weekday()
             for truck, off, a, b, s, e, status, client, load in DEMO_TRIPS:
                 idx = today + off
@@ -256,7 +265,7 @@ def init_db():
                           (f"FAC-{dt.date.today().year}-{112 + 3 * i}", client, typ, amt, d(since), d(due), paid))
             for i, (client, a, b, load, dur) in enumerate(DEMO_ORDERS):
                 c.execute("INSERT INTO orders(client,origin,dest,load,dur,deadline) VALUES(?,?,?,?,?,?)",
-                          (client, a, b, load, dur, d((-1, 1, 3)[i % 3])))    # délai de livraison
+                          (client, a, b, load, dur, d((-1, 1, 3)[i % 3])))    # delai de livraison
             c.commit()
     finally:
         c.close()
@@ -1020,7 +1029,12 @@ def main() -> int:
     ap.add_argument("--no-browser", action="store_true", help="ne pas ouvrir le navigateur")
     ap.add_argument("--no-auth", action="store_true",
                     help="mode demonstration : connexion desactivee (tout le monde est admin)")
+    ap.add_argument("--demo", action="store_true",
+                    help="remplit la base VIDE avec des donnees de demonstration (jamais par defaut)")
     a = ap.parse_args()
+
+    if a.demo:
+        os.environ["TMS_DEMO"] = "1"
 
     global DB, NO_AUTH
     if a.no_auth:

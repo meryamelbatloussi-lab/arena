@@ -1,5 +1,5 @@
 ============================================================
-  TMS 2.1.17  -  TOUT EN UN
+  TMS 2.1.24  -  TOUT EN UN
   (application + carte + votre base tms.db dans le meme dossier)
 ============================================================
 
@@ -17,6 +17,13 @@ SAUVEGARDER VOS DONNEES
      Une copie datee de tms.db est creee dans
      Documents\TMS-Sauvegardes  (+ la liste des 10 dernieres).
      Copiez ce dossier sur une cle USB ou dans Google Drive.
+
+VOTRE BASE, OU ELLE EST
+  TMS.bat ouvre le fichier tms.db qui se trouve dans ce dossier.
+  Si votre base est ailleurs : glissez votre tms.db sur TMS.bat
+  (ou en ligne de commande :  TMS.bat "C:\chemin\vers\tms.db").
+  Le programme n'ajoute, ne modifie et n'efface JAMAIS de donnees
+  tout seul : une base vide reste vide.
 
 VOTRE BASE
   tms.db  =  toutes vos donnees (camions, chauffeurs, commandes,

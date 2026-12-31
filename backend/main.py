@@ -155,6 +155,11 @@ def d(n):
 
 
 def init_db():
+    """Crée le schéma. NE TOUCHE JAMAIS aux données existantes.
+
+    Les camions/chauffeurs/pleins de démonstration ne sont insérés QUE si la
+    variable d'environnement TMS_DEMO=1 (bouton « démo », jamais par défaut).
+    """
     c = db()
     try:
         c.executescript(SCHEMA)
@@ -162,12 +167,17 @@ def init_db():
     finally:
         c.close()
     migrate()
+
+    demo = os.getenv("TMS_DEMO") == "1"
     c = db()
     try:
         if not c.execute("SELECT 1 FROM users").fetchone():
             pw = os.getenv("ADMIN_PASSWORD", "atlas2026")
             c.execute("INSERT INTO users(email,pw,role,name) VALUES(?,?,?,?)",
                       ("youssef@atlas.ma", hash_pw(pw), "admin", "Youssef"))
+            c.commit()
+
+        if demo and not c.execute("SELECT 1 FROM trucks").fetchone():
             for t in [("12345-A-1", "Semi 24 t", 182400, d(12), d(210), 24),
                       ("67890-B-6", "Porteur 12 t", 96350, d(48), d(120), 12),
                       ("24680-A-9", "Frigo 8 t", 141800, d(-3), d(300), 24),
@@ -185,7 +195,8 @@ def init_db():
                           (*x, i))
             c.execute("INSERT INTO settings VALUES('tva','20'),('company','TMS')")
             c.commit()
-        if not c.execute("SELECT 1 FROM fuel").fetchone():        # carburant + pièces de démonstration
+
+        if demo and not c.execute("SELECT 1 FROM fuel").fetchone():   # carburant + pièces de démonstration
             ids = [r["id"] for r in c.execute("SELECT id FROM trucks ORDER BY id")]
             for k in c.execute("SELECT id, km, tonnage FROM trucks ORDER BY id").fetchall():
                 conso = 18 + (k["tonnage"] or 10) * 0.9           # L/100 km environ
@@ -210,13 +221,14 @@ def init_db():
         c.close()
 
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
     yield
 
 
-app = FastAPI(title="TMS API", version="2.1.23", lifespan=lifespan)
+app = FastAPI(title="TMS API", version="2.1.24", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS", "*").split(","),
                    allow_methods=["*"], allow_headers=["*"])
 

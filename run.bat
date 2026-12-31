@@ -3,6 +3,17 @@ title TMS - serveur
 setlocal
 cd /d "%~dp0"
 
+rem ------------------------------------------------------------------
+rem  Quelle base ?  1) le fichier tms.db glisse sur ce .bat (ou indique
+rem  en argument)   2) tms.db a cote   3) data\tms.db   4) une nouvelle
+rem  base vide.  RIEN N'EST JAMAIS EFFACE NI COMPLETE.
+rem ------------------------------------------------------------------
+set "DBFILE="
+if not "%~1"=="" set "DBFILE=%~1"
+if not defined DBFILE if exist "tms.db" set "DBFILE=%CD%\tms.db"
+if not defined DBFILE if exist "data\tms.db" set "DBFILE=%CD%\data\tms.db"
+if defined DBFILE set "TMS_DB=%DBFILE%"
+
 if not exist ".venv\Scripts\python.exe" (
   echo.
   echo == Premiere installation, 1 a 2 minutes, patience... ==
@@ -16,9 +27,18 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 echo.
-echo == Donnees de demonstration ==
-.venv\Scripts\python -m backend.seed_demo
-
+rem --- sauvegarde automatique de la base avant demarrage (le dossier backups\) ---
+if defined DBFILE if exist "%DBFILE%" (
+  .venv\Scripts\python scripts\db_tool.py backup >nul 2>nul
+  echo   Sauvegarde      : dossier backups\
+)
+if defined DBFILE (
+  echo   Base de donnees : %DBFILE%
+) else (
+  echo   Base de donnees : %CD%\data\tms.db  ^(nouvelle base vide^)
+  echo   Pour ouvrir VOTRE base : glissez votre tms.db sur ce fichier,
+  echo   ou lancez :  run.bat "C:\chemin\vers\votre\tms.db"
+)
 echo.
 echo   Application : http://127.0.0.1:8000
 echo   Docs API    : http://127.0.0.1:8000/docs

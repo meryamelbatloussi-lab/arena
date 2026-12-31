@@ -26,5 +26,17 @@ if not defined PYW (
   exit /b 1
 )
 
-start "" %PYW% "tms-single.py" --db "%~dp0tms.db"
+rem  Quelle base ?  1) le fichier tms.db glisse sur ce .bat (ou indique en 1er
+rem  argument)  2) le tms.db de ce dossier. Rien n'est jamais efface.
+set "DBFILE=%~1"
+if not defined DBFILE set "DBFILE=%~dp0tms.db"
+if not exist "%DBFILE%" (
+  echo.
+  echo Base introuvable : %DBFILE%
+  echo Glissez votre fichier tms.db sur ce fichier TMS.bat, ou placez-le ici.
+  echo.
+  pause
+  exit /b 1
+)
+start "" %PYW% "tms-single.py" --db "%DBFILE%"
 exit /b 0

@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.23)
+# TMS — Documentation des modifications (version 2.1.24)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -272,6 +272,30 @@ Et un **panneau « Coût par camion »** :
 - en sous-titre : la **moyenne par camion**.
 
 Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) que vous enregistrez : la mise à jour est immédiate. Rien d'autre n'a été modifié.
+
+---
+
+## 0 quinvicies. Version 2.1.24 — **vos données ne sont plus jamais touchées**
+
+Règle appliquée partout : l'application **ne crée, n'ajoute ni n'efface aucune donnée**
+d'elle-même. Elle ouvre la base qu'on lui donne et c'est tout.
+
+**Ce qui a changé**
+- **Plus de camions de démonstration injectés automatiquement.** Avant, une base vide (ou un
+  dossier neuf) recevait 8 camions + 16 pleins + 10 pièces « de démonstration ». C'était la cause
+  d'une flotte qui passe de 6 à 8 : ce n'étaient pas vos camions, mais une base de démo.
+  Désormais : base vide = application vide (0 camion), et rien d'autre.
+- Les données de démonstration n'existent que si on les demande : `--demo` en ligne de commande,
+  ou `run-demo.bat` (qui utilise une base **séparée** `data/tms-demo.db`).
+- **Choix explicite de la base** au démarrage :
+  `run.bat "C:\cheminers	ms.db"` (ou glisser le fichier sur `run.bat`) → `TMS_DB`.
+  Sans argument : `tms.db` à côté, sinon `data/tms.db`, sinon nouvelle base vide.
+- **Sauvegarde automatique** de la base au démarrage dans `backups/` (20 dernières conservées).
+- Le nom et le chemin de la base sont **affichés** dans la fenêtre au lancement.
+- L'archive `TMS-CODE` ne contient **plus aucune base** : votre `tms.db` reste le seul fichier
+  de données, où qu'il soit.
+
+**Rien d'autre n'a bougé** : même interface, mêmes écrans, même page Maintenance.
 
 ---
 

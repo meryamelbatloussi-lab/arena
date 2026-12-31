@@ -4,6 +4,7 @@ chauffeur modifiable/supprimable + rapport, délai de livraison, photos des type
 import os
 import tempfile
 
+os.environ["TMS_DEMO"] = "1"          # base de test : démo obligatoire
 os.environ["TMS_DB"] = tempfile.mktemp(suffix=".db")
 os.environ.setdefault("TMS_SECRET_FILE", tempfile.mktemp(suffix=".key"))
 
