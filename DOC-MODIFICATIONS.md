@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.22)
+# TMS — Documentation des modifications (version 2.1.23)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -272,6 +272,28 @@ Et un **panneau « Coût par camion »** :
 - en sous-titre : la **moyenne par camion**.
 
 Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) que vous enregistrez : la mise à jour est immédiate. Rien d'autre n'a été modifié.
+
+---
+
+## 0 quatervicies. Version 2.1.23 — Maintenance **épurée** : un seul tableau de bord, sans texte
+
+Objectif : **que des chiffres**, pas de phrases.
+
+**Supprimé**
+- le sous-titre du bandeau ;
+- les petites lignes sous chaque chiffre (« carburant + pièces », « km suivis », « flotte », « compteurs cumulés ») ;
+- le bloc « Définitions » (5 encadrés de texte) ;
+- la ligne « 8 camion(s) · 12 042 L · 20 pièce(s) » sous la répartition ;
+- la mention « max … sur le mois le plus chargé » sous la courbe ;
+- le détail texte des fiches camion (pleins, prix/L, km de référence, coût carburant/pièces).
+
+**Gardé / resserré**
+- 10 cartes du tableau de bord, libellés courts : Coût total · Coût/km · Conso. · Kilométrage ·
+  Camions · Carburant (anneau) · Répartition (barres) · Coût / mois (courbe) · Entretien · Pleins / pièces ;
+- fiches camion **sur une seule ligne** : `plaque · type … Km · L/100 · Coût · MAD/km` + `+ Plein` / `+ Pièce`
+  et une pastille ⚠ (retard) ou ⏱ (≤ 30 jours) ;
+- bandeau de total : 3 chiffres seulement (km · L/100 · coût) ;
+- historiques repliés : « Pleins » et « Pièces ».
 
 ---
 
@@ -571,7 +593,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 485 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 484 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 

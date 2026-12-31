@@ -231,14 +231,13 @@ nav a.on{background:var(--blue-l);color:var(--blue-d);border-left-color:var(--bl
 .mthero-kpis b{font-size:26px;font-family:"Bricolage Grotesque",sans-serif;font-weight:600;color:#fff;line-height:1.1}
 /* ---- tableau de bord Maintenance (style cartes) ---- */
 .mtdash{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin:0 0 16px}
-.mtdc{grid-column:span 2;background:#fff;border:1px solid #E4E8EE;border-radius:10px;padding:16px 18px;
-  display:flex;flex-direction:column;gap:2px;min-height:112px;box-shadow:0 1px 2px rgba(16,32,48,.04)}
+.mtdc{grid-column:span 2;background:#fff;border:1px solid #E4E8EE;border-radius:10px;padding:18px;
+  display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:104px;box-shadow:0 1px 2px rgba(16,32,48,.04)}
 .mtdc-w{grid-column:span 3;min-height:150px}
 .mtdc-half{grid-column:span 3;min-height:130px}
 .mtdl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#5A6B7B;margin-bottom:6px}
-.mtdc b{font-size:34px;line-height:1.12;font-weight:800;color:#2E5F9E;letter-spacing:-.5px}
+.mtdc b{font-size:38px;line-height:1.12;font-weight:800;color:#2E5F9E;letter-spacing:-.5px}
 .mtdc em{font-size:14px;font-style:normal;font-weight:700;color:#7C8B99;margin-left:5px}
-.mtds{font-size:11.5px;font-style:normal;color:#8494A2;margin-top:4px}
 /* barres horizontales */
 .mtbars{display:flex;flex-direction:column;gap:9px;margin-top:4px}
 .mtdbar{display:flex;align-items:center;gap:10px;font-size:12px;color:#42566A}
@@ -261,8 +260,6 @@ nav a.on{background:var(--blue-l);color:var(--blue-d);border-left-color:var(--bl
 .mtmini div{display:flex;flex-direction:column}
 .mtmini b{font-size:24px;font-weight:800;color:#2E5F9E}
 .mtmini span{font-size:11px;color:#8494A2;text-transform:uppercase;letter-spacing:.05em}
-.mtdefs-d{margin-bottom:16px}
-.mtdefs-d summary{cursor:pointer;font-weight:700;color:#33475B;font-size:13px}
 @media(max-width:1100px){.mtdash{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mtdc,.mtdc-w,.mtdc-half{grid-column:span 1}}
 @media(max-width:680px){.mtdash{grid-template-columns:1fr}.mtdash .mtdc{grid-column:span 1}
@@ -285,11 +282,16 @@ nav a.on{background:var(--blue-l);color:var(--blue-d);border-left-color:var(--bl
 .mtsplit{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:14px 0 10px;background:#EDF1F5}
 .mtsplit i{display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden}
 .mt-defs-inline{margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
-.mtcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(335px,1fr));gap:12px;margin-bottom:12px}
-.mtcard{background:#fff;border:1px solid #E7ECF2;border-radius:10px;padding:14px 16px;min-width:0}
-.mtcard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.mtcard-top b{font-size:15px;color:#22374B}
-.mtcard-top small{color:#93A1AE;font-size:11px}
+.mtcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:10px;margin-bottom:12px}
+.mtcard{background:#fff;border:1px solid #E7ECF2;border-radius:10px;padding:11px 14px;min-width:0}
+.mtcard-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mtcard-top b{font-size:14.5px;color:#22374B}
+.mtcard-top small{color:#93A1AE;font-size:11px;margin-left:4px}
+.mtcard-nums{display:flex;gap:18px;margin-left:auto}
+.mtcard-nums div{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
+.mtcard-nums span{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:#93A1AE;font-weight:700}
+.mtcard-nums b{font-size:15px;color:#2E5C8A;font-weight:800}
+.mtchip{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px}
 .mtcard-met{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0 10px}
 .mtcard-met div{display:flex;flex-direction:column;gap:2px}
 .mtcard-met span{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:#93A1AE;font-weight:600}
@@ -298,7 +300,7 @@ nav a.on{background:var(--blue-l);color:var(--blue-d);border-left-color:var(--bl
 .mtcard-cost{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed #E3EAF1;padding-top:10px;gap:8px}
 .mtcard-cost b{font-size:19px;color:#1F3F5C;font-family:"Bricolage Grotesque",sans-serif}
 .mtcard-cost small{color:#7C8A99;font-size:11px}
-.mtcard-acts{display:flex;gap:6px;margin-top:10px}
+.mtcard-acts{display:flex;gap:6px}
 .mtchip{font-size:10.5px;padding:3px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
 .mtchip.ok{background:#E7F4EC;color:#2F7A4F}
 .mtchip.bientot{background:#FDF1DC;color:#9A6212}
@@ -317,7 +319,8 @@ nav a.on{background:var(--blue-l);color:var(--blue-d);border-left-color:var(--bl
 .mtforms .box .form{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 .mtforms .box .form .btn{grid-column:1/-1}
 @media(max-width:960px){.mtforms{grid-template-columns:1fr}}
-@media(max-width:720px){.mthero-kpis b{font-size:22px}.mtcards{grid-template-columns:1fr}}
+@media(max-width:720px){.mthero-kpis b{font-size:22px}.mtcards{grid-template-columns:1fr}
+  .mtcard-nums{gap:10px;margin-left:0}.mtcard-nums b{font-size:13px}}
 @media(max-width:640px){.dcplate{width:74px;flex:0 0 74px}.dcrow b{width:80px}.dcrow small{display:none}}
 </style>
 <style>
@@ -414,8 +417,7 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
   <div class="page" id="p-maintenance">
     <div class="mthero">
       <div class="mthero-top">
-        <div><h1>Maintenance &amp; coûts</h1>
-          <p>Carburant, pièces de rechange, kilométrage et consommation — camion par camion</p></div>
+        <div><h1>Maintenance &amp; coûts</h1></div>
         <div class="mtbtns">
           <button class="btn" id="mt-fuel-btn">+ Plein de carburant</button>
           <button class="btn ghost" id="mt-part-btn">+ Pièce de rechange</button></div>
@@ -430,39 +432,29 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
     <!-- tableau de bord : cartes chiffres + graphiques -->
     <div class="mtdash" id="mt-dash">
       <div class="mtdc"><span class="mtdl">Coût total</span>
-        <b id="mt-h-total">—</b><em>MAD</em><i class="mtds">carburant + pièces</i></div>
-      <div class="mtdc"><span class="mtdl">Coût au km</span>
-        <b id="mt-h-km">—</b><em>MAD/km</em><i class="mtds" id="mt-d-km">km suivis</i></div>
-      <div class="mtdc"><span class="mtdl">Consommation</span>
-        <b id="mt-h-conso">—</b><em>L/100</em><i class="mtds" id="mt-d-conso">flotte</i></div>
+        <b id="mt-h-total">—</b><em>MAD</em></div>
+      <div class="mtdc"><span class="mtdl">Coût/km</span>
+        <b id="mt-h-km">—</b><em>MAD/km</em></div>
+      <div class="mtdc"><span class="mtdl">Conso.</span>
+        <b id="mt-h-conso">—</b><em>L/100</em></div>
       <div class="mtdc"><span class="mtdl">Kilométrage</span>
-        <b id="mt-h-kmt">—</b><em>km</em><i class="mtds">compteurs cumulés</i></div>
+        <b id="mt-h-kmt">—</b><em>km</em></div>
       <div class="mtdc"><span class="mtdl">Camions</span>
-        <b id="mt-h-n">—</b><em>suivis</em><i class="mtds" id="mt-d-n">dans la sélection</i></div>
-      <div class="mtdc"><span class="mtdl">Part du carburant</span>
-        <div class="mtdonut" id="mt-donut"></div><i class="mtds" id="mt-donut-sub">du coût total</i></div>
+        <b id="mt-h-n">—</b><em>suivis</em></div>
+      <div class="mtdc"><span class="mtdl">Carburant</span>
+        <div class="mtdonut" id="mt-donut"></div></div>
 
-      <div class="mtdc mtdc-w"><span class="mtdl">Répartition des coûts</span>
+      <div class="mtdc mtdc-w"><span class="mtdl">Répartition</span>
         <div class="mtbars" id="mt-bars"></div>
-        <p class="mtds" id="mt-split-sub"></p></div>
-      <div class="mtdc mtdc-w"><span class="mtdl">Coût par mois · 6 derniers mois</span>
+      </div>
+      <div class="mtdc mtdc-w"><span class="mtdl">Coût / mois</span>
         <div class="mtspark" id="mt-spark"></div></div>
 
       <div class="mtdc mtdc-half"><span class="mtdl">Entretien</span>
         <div class="mtbars mtbars-sm" id="mt-serv"></div></div>
-      <div class="mtdc mtdc-half"><span class="mtdl">Pleins &amp; pièces enregistrés</span>
+      <div class="mtdc mtdc-half"><span class="mtdl">Pleins / pièces</span>
         <div class="mtmini" id="mt-cnt"></div></div>
     </div>
-
-    <div class="box mtbox mtdefs-d"><details><summary>Définitions — comment lire ces chiffres</summary>
-      <div class="mt-defs mt-defs-inline">
-        <div><b>Kilométrage</b><span>compteur du camion, en km</span></div>
-        <div><b>Carburant</b><span>litres achetés + montant payé</span></div>
-        <div><b>Consommation</b><span>litres ÷ km parcourus × 100</span></div>
-        <div><b>Pièces</b><span>pièces / réparations enregistrées</span></div>
-        <div><b>Coût</b><span>carburant + pièces ; au km = ÷ km parcourus</span></div>
-      </div>
-    </details></div>
 
     <div class="mtforms">
       <div class="box" id="mt-fuel-box" style="display:none">
@@ -494,10 +486,10 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
     <div class="mtcards" id="mt-cards"></div>
     <div id="mt-total"></div>
 
-    <div class="box mtbox"><details open><summary>Derniers pleins de carburant</summary>
+    <div class="box mtbox"><details><summary>Pleins</summary>
       <div class="mtable"><table><thead><tr><th>Date</th><th>Camion</th><th>Litres</th><th>Prix payé</th><th>Kilométrage</th><th></th></tr></thead><tbody id="mt-fuels"></tbody></table></div>
     </details></div>
-    <div class="box mtbox"><details><summary>Dernières pièces de rechange</summary>
+    <div class="box mtbox"><details><summary>Pièces</summary>
       <div class="mtable"><table><thead><tr><th>Date</th><th>Camion</th><th>Désignation</th><th>Qté</th><th>Coût</th><th>Kilométrage</th><th></th></tr></thead><tbody id="mt-parts"></tbody></table></div>
     </details></div>
   </div>
@@ -531,13 +523,13 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
 <div class="modal hide" id="modal"><div class="modal-box"><button class="mx" id="modal-x" type="button" aria-label="Fermer">✕</button><div id="modal-body"></div></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/api.js?v=2.1.22"></script>
-<script src="js/app.js?v=2.1.22"></script>
-<script src="js/ui-panel.js?v=2.1.22"></script>
-<script src="js/ui-drivers-photos.js?v=2.1.22"></script>
-<script src="js/ui-vehicles.js?v=2.1.22"></script>
-<script src="js/ui-reports.js?v=2.1.22"></script>
-<script src="js/ui-alerts-dash.js?v=2.1.22"></script>
-<script src="js/ui-maintenance.js?v=2.1.22"></script>
+<script src="js/api.js?v=2.1.23"></script>
+<script src="js/app.js?v=2.1.23"></script>
+<script src="js/ui-panel.js?v=2.1.23"></script>
+<script src="js/ui-drivers-photos.js?v=2.1.23"></script>
+<script src="js/ui-vehicles.js?v=2.1.23"></script>
+<script src="js/ui-reports.js?v=2.1.23"></script>
+<script src="js/ui-alerts-dash.js?v=2.1.23"></script>
+<script src="js/ui-maintenance.js?v=2.1.23"></script>
 </body>
 </html>

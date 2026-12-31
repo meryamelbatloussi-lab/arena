@@ -111,8 +111,7 @@
         <path d="${line}" fill="none" stroke="#2E5F9E" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path>
         ${vals.map((v, i) => `<circle cx="${xs(i).toFixed(1)}" cy="${ys(v).toFixed(1)}" r="2.6" fill="#2E5F9E"></circle>`).join("")}
       </svg>
-      <div class="mtspark-lbl">${labels.map((l, i) => `<span>${l}</span>`).join("")}</div>
-      <p class="mtds">max ${madI(max)} sur le mois le plus chargé</p>`;
+      <div class="mtspark-lbl">${labels.map((l, i) => `<span>${l}</span>`).join("")}</div>`;
   }
 
   function hero(T, rows) {
@@ -161,26 +160,22 @@
   function truckCard(x) {
     const total = (x.fuel_cost || 0) + (x.parts_cost || 0);
     const d = days(x.service);
-    const chip = !x.service ? "" : d < 0 ? `<span class="mtchip retard">Entretien en retard</span>`
-      : d <= 30 ? `<span class="mtchip bientot">Entretien bientôt</span>`
-      : `<span class="mtchip ok">Entretien ${dFR(x.service)}</span>`;
-    const pc = total > 0 ? (x.fuel_cost || 0) / total * 100 : 0;
+    const dot = !x.service ? "" : d < 0 ? `<span class="mtchip retard" title="Entretien en retard">⚠</span>`
+      : d <= 30 ? `<span class="mtchip bientot" title="Entretien bientôt">⏱</span>` : "";
     return `<div class="mtcard">
-      <div class="mtcard-top"><div><b>${esc(x.plate)}</b><br><small>${esc(x.type || "")}</small></div>${chip}</div>
-      <div class="mtcard-met">
-        <div><span>Kilométrage</span><b>${nb(x.km)} km</b></div>
-        <div><span>Carburant</span><b>${nb(x.fuel_liters)} L</b><small>${x.fuel_count} plein(s)${x.price_avg != null ? " · " + nb2(x.price_avg) + " MAD/L" : ""}</small></div>
-        <div><span>Consommation</span><b>${x.conso != null ? nb(x.conso) + " L/100" : "—"}</b><small>${x.km_parcourus ? "sur " + nb(x.km_parcourus) + " km" : "pas assez de pleins"}</small></div>
-      </div>
-      <div class="dcbar" style="margin:6px 0 12px"><i style="width:${pc.toFixed(1)}%;background:#1E5A8A"></i><i style="width:${(100 - pc).toFixed(1)}%;background:#E9A23B"></i></div>
-      <div class="mtcard-cost">
-        <div><b>${mad(total)}</b><br><small>${mad(x.fuel_cost)} carburant · ${mad(x.parts_cost)} pièces (${x.parts_count || 0})</small></div>
-        <div style="text-align:right"><b>${x.cost_per_km != null ? nb2(x.cost_per_km) : "—"}</b><br><small>MAD / km</small></div>
-      </div>
-      <div class="mtcard-acts">
-        <button class="btn ghost mini" data-mfuel="${x.truck_id}">+ Plein</button>
-        <button class="btn ghost mini" data-mpart="${x.truck_id}">+ Pièce</button>
-      </div></div>`;
+      <div class="mtcard-top">
+        <div><b>${esc(x.plate)}</b> <small>${esc(x.type || "")}</small></div>
+        <div class="mtcard-nums">
+          <div><span>Km</span><b>${nb(x.km)}</b></div>
+          <div><span>L/100</span><b>${x.conso != null ? nb(x.conso) : "—"}</b></div>
+          <div><span>Coût</span><b>${nb(Math.round(total))}</b></div>
+          <div><span>MAD/km</span><b>${x.cost_per_km != null ? nb2(x.cost_per_km) : "—"}</b></div>
+        </div>
+        ${dot}
+        <div class="mtcard-acts">
+          <button class="btn ghost mini" data-mfuel="${x.truck_id}">+ Plein</button>
+          <button class="btn ghost mini" data-mpart="${x.truck_id}">+ Pièce</button>
+        </div></div></div>`;
   }
 
   function cards(list) {
@@ -199,10 +194,7 @@
     host.innerHTML = nbC ? `<div class="mttot">
       <span>${MTQ ? "TOTAL SÉLECTION" : "TOTAL FLOTTE"} · ${nbC} camions</span>
       <b>${nb(T.km)} km</b>
-      <b>${nb(T.litres)} L · ${T.nFuel} pleins</b>
       <b>${T.conso != null ? nb(T.conso) + " L/100" : "—"}</b>
-      <b>${madI(T.cFuel)} carburant</b>
-      <b>${T.nParts} pièces · ${madI(T.cParts)}</b>
       <b>${madI(T.total)}</b></div>` : "";
   }
 

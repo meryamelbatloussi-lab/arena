@@ -221,7 +221,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const sparkPts = win.document.querySelectorAll("#mt-spark svg path").length;
     const mini = win.document.querySelectorAll("#mt-cnt div").length;
     const dashTxt = win.document.getElementById("mt-dash").textContent;
-    const defs = win.document.querySelectorAll(".mt-defs div").length;
+    const defs = win.document.querySelectorAll("#p-maintenance .mt-defs div").length;
     const totalBar = win.document.querySelectorAll("#mt-total .mttot").length;
     const totalsTxt = (win.document.getElementById("mt-total").textContent || "").replace(/\s+/g, " ");
     const heroTxt = heroNums.join(" | ");
@@ -273,7 +273,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     say("synthèse maintenance  :", heroNums.length, "chiffres =", heroTxt,
         "| cartes :", dashCards, "| répartition :", splitBars === 2 && tdCount === 2,
         "| entretien :", servBars === 3, "| donut :", donutOk, donutPct, "| courbe :", sparkPts === 2,
-        "| mini :", mini, "| définitions :", defs,
+        "| mini :", mini, "| sans blabla :", defs === 0 && !/<p[ >]/.test(win.document.getElementById("mt-dash").innerHTML),
         "| total flotte :", totalBar === 1 && /TOTAL FLOTTE/.test(totalsTxt),
         "| unités conso + coût/km :", /L\/100/.test(dashTxt) && /MAD\/km/.test(dashTxt));
   }
