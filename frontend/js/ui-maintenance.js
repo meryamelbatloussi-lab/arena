@@ -61,42 +61,103 @@
              coutKm: kmSuivis > 0 ? (cFuel + cParts) / kmSuivis : null };
   }
 
-  /* ---------------- 1. bandeau : les 3 chiffres essentiels ---------------- */
-  function hero(T, rows) {
-    const set = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
-    const list = rows || MT.summary;
-    set("mt-h-total", madI(T.total));
-    set("mt-h-km", T.coutKm != null ? nb2(T.coutKm) + " MAD" : "—");
-    set("mt-h-conso", T.conso != null ? nb(T.conso) + " L/100" : "—");
-    set("mt-h-kmt", nb(T.km) + " km");
-    set("mt-h-n", String(list.length));
-    set("mt-h-fuel", "Carburant " + madI(T.cFuel));
-    set("mt-h-parts", "Pièces " + madI(T.cParts) + " · " + T.nParts);
-    const retard = list.filter(x => { const d = days(x.service); return d !== null && d < 0; }).length;
-    const bientot = list.filter(x => { const d = days(x.service); return d !== null && d >= 0 && d <= 30; }).length;
-    set("mt-h-late", retard ? "Entretien : " + retard + " en retard" : bientot ? "Entretien : " + bientot + " bientôt" : "Entretien : à jour");
-  }
+  /* ---------------- tableau de bord : cartes + graphiques ---------------- */
+  const setTxt = (id, t) => { const el = $(id); if (el) el.textContent = t; };
 
-  /* ---------------- 2. répartition carburant / pièces ---------------- */
-  function split(T, n) {
-    const host = $("mt-split"), leg = $("mt-split-leg"), sub = $("mt-split-sub");
+  function bars(host, items) {
     if (!host) return;
-    const tot = T.total || 0;
-    const pc = tot > 0 ? T.cFuel / tot * 100 : 0;
-    const pp = tot > 0 ? T.cParts / tot * 100 : 0;
-    host.innerHTML = tot > 0
-      ? `<i style="width:${pc.toFixed(1)}%;background:#1E5A8A">${pc >= 18 ? "Carburant " + Math.round(pc) + "%" : ""}</i>
-         <i style="width:${pp.toFixed(1)}%;background:#E9A23B">${pp >= 18 ? "Pièces " + Math.round(pp) + "%" : ""}</i>`
-      : `<i style="width:100%;background:#EDF1F5"></i>`;
-    if (leg) leg.innerHTML = `
-      <span><i style="background:#1E5A8A"></i>Carburant · ${madI(T.cFuel)} (${Math.round(pc)}%) · ${nb(T.litres)} L</span>
-      <span><i style="background:#E9A23B"></i>Pièces · ${madI(T.cParts)} (${Math.round(pp)}%) · ${T.nParts} pièce(s)</span>`;
-    const nbC = n === undefined ? MT.summary.length : n;
-    if (sub) sub.textContent = (MTQ ? `Sélection « ${MTQ} » · ${nbC} camion(s) · ` : `${nbC} camions · `)
-      + `${nb(T.km)} km au compteur · coût total ${madI(T.total)}`;
+    host.innerHTML = items.map(it => `<div class="mtdbar" title="${esc(it.label)} : ${esc(it.tip || "")}">
+      <span>${esc(it.label)}</span>
+      <div class="trk"><i style="width:${Math.max(1, Math.min(100, it.pct))}%;background:${it.color}"></i></div>
+      <em>${it.right}</em></div>`).join("");
   }
 
-  /* ---------------- 3. une fiche par camion ---------------- */
+  function donut(pct) {
+    const host = $("mt-donut");
+    if (!host) return;
+    const r = 40, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct));
+    host.innerHTML = `<svg width="96" height="96" viewBox="0 0 96 96">
+      <circle cx="48" cy="48" r="${r}" fill="none" stroke="#EDF1F5" stroke-width="13"></circle>
+      <circle cx="48" cy="48" r="${r}" fill="none" stroke="#2E5F9E" stroke-width="13" stroke-linecap="round"
+        stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}"></circle></svg>
+      <b>${p} %</b>`;
+  }
+
+  /* coût des 6 derniers mois (carburant + pièces) */
+  function spark(list) {
+    const host = $("mt-spark");
+    if (!host) return;
+    const ids = new Set((list || MT.summary).map(x => x.truck_id));
+    const now = new Date();
+    const months = [];
+    for (let i = 5; i >= 0; i--) months.push(new Date(now.getFullYear(), now.getMonth() - i, 1));
+    const vals = months.map(m => {
+      const key = m.getFullYear() + "-" + String(m.getMonth() + 1).padStart(2, "0");
+      const ofM = d => String(d || "").slice(0, 7) === key;
+      const f = sumBy(MT.fuel.filter(x => ids.has(x.truck_id) && ofM(x.date)), x => x.price);
+      const p = sumBy(MT.parts.filter(x => ids.has(x.truck_id) && ofM(x.date)), x => x.cost);
+      return Math.round(f + p);
+    });
+    const max = Math.max(1, ...vals);
+    const W = 300, H = 84, pad = 6;
+    const xs = i => pad + i * ((W - 2 * pad) / (vals.length - 1 || 1));
+    const ys = v => H - pad - (v / max) * (H - 2 * pad);
+    const pts = vals.map((v, i) => xs(i).toFixed(1) + "," + ys(v).toFixed(1));
+    const line = "M" + pts.join(" L");
+    const area = line + ` L${xs(vals.length - 1).toFixed(1)},${H - pad} L${xs(0).toFixed(1)},${H - pad} Z`;
+    const labels = months.map(m => m.toLocaleDateString("fr-FR", { month: "short" }));
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <path d="${area}" fill="rgba(46,95,158,.13)"></path>
+        <path d="${line}" fill="none" stroke="#2E5F9E" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path>
+        ${vals.map((v, i) => `<circle cx="${xs(i).toFixed(1)}" cy="${ys(v).toFixed(1)}" r="2.6" fill="#2E5F9E"></circle>`).join("")}
+      </svg>
+      <div class="mtspark-lbl">${labels.map((l, i) => `<span>${l}</span>`).join("")}</div>
+      <p class="mtds">max ${madI(max)} sur le mois le plus chargé</p>`;
+  }
+
+  function hero(T, rows) {
+    const list = rows || MT.summary;
+    setTxt("mt-h-total", nb(Math.round(T.total)));
+    setTxt("mt-h-km", T.coutKm != null ? nb2(T.coutKm) : "—");
+    setTxt("mt-h-conso", T.conso != null ? nb(T.conso) : "—");
+    setTxt("mt-h-kmt", nb(T.km));
+    setTxt("mt-h-n", String(list.length));
+    setTxt("mt-d-km", T.kmSuivis ? nb(T.kmSuivis) + " km suivis" : "km suivis");
+    setTxt("mt-d-conso", T.nFuel ? nb(T.litres) + " L · " + T.nFuel + " pleins" : "flotte");
+    setTxt("mt-d-n", MTQ ? "dans la sélection" : "dans la flotte");
+
+    const pct = T.total > 0 ? Math.round(T.cFuel / T.total * 100) : 0;
+    donut(pct);
+    setTxt("mt-donut-sub", madI(T.cFuel) + " sur " + madI(T.total));
+
+    bars($("mt-bars"), [
+      { label: "Carburant", pct, color: "#2E5F9E", right: pct + " %", tip: madI(T.cFuel) },
+      { label: "Pièces", pct: 100 - pct, color: "#E7A13B", right: (100 - pct) + " %", tip: madI(T.cParts) }
+    ]);
+    setTxt("mt-split-sub", (MTQ ? "Sélection « " + MTQ + " » · " : "")
+      + `${list.length} camion(s) · ${nb(T.litres)} L · ${T.nParts} pièce(s)`);
+
+    // entretien
+    const d = x => days(x.service);
+    const retard = list.filter(x => d(x) !== null && d(x) < 0).length;
+    const bientot = list.filter(x => d(x) !== null && d(x) >= 0 && d(x) <= 30).length;
+    const ok = list.length - retard - bientot;
+    const pc = n => list.length ? Math.round(n / list.length * 100) : 0;
+    bars($("mt-serv"), [
+      { label: "En retard", pct: pc(retard) || 0, color: "#D9534F", right: String(retard) },
+      { label: "≤ 30 jours", pct: pc(bientot) || 0, color: "#E7A13B", right: String(bientot) },
+      { label: "À jour", pct: pc(ok) || 0, color: "#2E9E6B", right: String(ok) }
+    ]);
+
+    const cnt = $("mt-cnt");
+    if (cnt) cnt.innerHTML = `
+      <div><b>${T.nFuel}</b><span>pleins</span></div>
+      <div><b>${T.nParts}</b><span>pièces</span></div>
+      <div><b>${nb(T.litres)}</b><span>litres</span></div>`;
+
+    spark(list);
+  }
+
   function truckCard(x) {
     const total = (x.fuel_cost || 0) + (x.parts_cost || 0);
     const d = days(x.service);
@@ -163,7 +224,7 @@
     if (!$("mt-cards")) return;
     const rows = filtered();
     const T = totals(rows);
-    hero(T, rows); split(T, rows.length); cards(rows); totalBar(T, rows.length);
+    hero(T, rows); cards(rows); totalBar(T, rows.length);
     lists();
     document.querySelectorAll("[data-mfuel]").forEach(b => b.onclick = () => openFuel(+b.dataset.mfuel));
     document.querySelectorAll("[data-mpart]").forEach(b => b.onclick = () => openPart(+b.dataset.mpart));

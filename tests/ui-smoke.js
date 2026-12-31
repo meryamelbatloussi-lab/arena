@@ -210,8 +210,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     win.go("maintenance");
     await sleep(1200);
     const cards = win.document.querySelectorAll("#mt-cards .mtcard").length;
-    const heroNums = [...win.document.querySelectorAll(".mthero-kpis b")].map(b => b.textContent.trim());
-    const splitBars = win.document.querySelectorAll("#mt-split i").length;
+    const heroNums = ["mt-h-total", "mt-h-km", "mt-h-conso", "mt-h-kmt", "mt-h-n"]
+      .map(id => (win.document.getElementById(id).textContent || "").trim());
+    const dashCards = win.document.querySelectorAll("#mt-dash .mtdc").length;
+    const splitBars = win.document.querySelectorAll("#mt-bars .mtdbar").length;
+    const tdCount = win.document.querySelectorAll("#mt-bars .mtdbar .trk i").length;
+    const servBars = win.document.querySelectorAll("#mt-serv .mtdbar").length;
+    const donutOk = !!win.document.querySelector("#mt-donut svg circle + circle");
+    const donutPct = (win.document.querySelector("#mt-donut b") || {}).textContent || "";
+    const sparkPts = win.document.querySelectorAll("#mt-spark svg path").length;
+    const mini = win.document.querySelectorAll("#mt-cnt div").length;
+    const dashTxt = win.document.getElementById("mt-dash").textContent;
     const defs = win.document.querySelectorAll(".mt-defs div").length;
     const totalBar = win.document.querySelectorAll("#mt-total .mttot").length;
     const totalsTxt = (win.document.getElementById("mt-total").textContent || "").replace(/\s+/g, " ");
@@ -262,9 +271,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         "| total sélection :", /TOTAL SÉLECTION/.test(selTxt), "| inconnu ->", noneCard, "| message :", emptyMsg,
         "| effacé ->", backCards === allCards);
     say("synthèse maintenance  :", heroNums.length, "chiffres =", heroTxt,
-        "| répartition :", splitBars === 2, "| définitions :", defs,
+        "| cartes :", dashCards, "| répartition :", splitBars === 2 && tdCount === 2,
+        "| entretien :", servBars === 3, "| donut :", donutOk, donutPct, "| courbe :", sparkPts === 2,
+        "| mini :", mini, "| définitions :", defs,
         "| total flotte :", totalBar === 1 && /TOTAL FLOTTE/.test(totalsTxt),
-        "| conso + coût/km :", /L\/100/.test(heroTxt) && /MAD/.test(heroTxt));
+        "| unités conso + coût/km :", /L\/100/.test(dashTxt) && /MAD\/km/.test(dashTxt));
   }
 
   // --- recherche dans la flotte et chez les chauffeurs ---

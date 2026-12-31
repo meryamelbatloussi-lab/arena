@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.21)
+# TMS — Documentation des modifications (version 2.1.22)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -275,6 +275,31 @@ Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) 
 
 ---
 
+## 0 tervicies. Version 2.1.22 — Maintenance : **vrai tableau de bord** en cartes
+
+Le haut de la page Maintenance est maintenant une **grille de cartes** (fond blanc, bord fin,
+libellé en majuscules, grand chiffre bleu + unité), comme le modèle demandé :
+
+| Carte | Contenu |
+|---|---|
+| **Coût total** | carburant + pièces, en MAD |
+| **Coût au km** | MAD/km, avec le nombre de km suivis |
+| **Consommation** | L/100, avec litres et nombre de pleins |
+| **Kilométrage** | somme des compteurs, en km |
+| **Camions** | nombre de camions de la sélection |
+| **Part du carburant** | **anneau (donut)** : % du coût total, montant en dessous |
+| **Répartition des coûts** | **barres horizontales** carburant / pièces avec % à droite |
+| **Coût par mois** | **courbe** des 6 derniers mois (aire + points + mois en abscisse) |
+| **Entretien** | 3 barres : en retard / ≤ 30 jours / à jour |
+| **Pleins & pièces** | nb de pleins, nb de pièces, total litres |
+
+- Le bandeau bleu ne garde que le titre, les deux boutons de saisie et la **recherche**.
+- Les **définitions** passent dans un bloc repliable « Définitions — comment lire ces chiffres ».
+- Tout se **recalcule selon la recherche** (cartes, anneau, barres, courbe).
+- Aucune librairie : barres, anneau et courbe sont en CSS + SVG (fonctionne hors ligne).
+
+---
+
 ## 0 duovicies. Version 2.1.21 — bandeau **tableau de bord** + **recherche de camion** (Maintenance)
 
 **1. Le bandeau est devenu un vrai tableau de bord** (au lieu de 3 chiffres) :
@@ -546,7 +571,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 478 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 485 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 
