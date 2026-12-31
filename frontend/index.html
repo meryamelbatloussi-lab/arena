@@ -220,6 +220,49 @@ nav a.on{background:var(--blue-l);color:var(--blue-d);border-left-color:var(--bl
 .mtable table{min-width:1020px}
 .mt-total td{background:#EEF4F9;border-top:2px solid #D6E2EE;color:#24486B}
 .mt-total b{color:#24486B}
+.mthero{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;
+  background:linear-gradient(118deg,#123A5C 0%,#1E5A8A 58%,#2E7FA8 100%);color:#fff;border-radius:12px;
+  padding:18px 22px;margin-bottom:16px;box-shadow:0 6px 18px rgba(18,58,92,.18)}
+.mthero h1{color:#fff;font-size:22px;margin:0 0 4px}
+.mthero p{color:#C9DCEC;font-size:12.5px;margin:0}
+.mthero-kpis{display:flex;gap:26px;flex-wrap:wrap}
+.mthero-kpis div{display:flex;flex-direction:column;gap:3px}
+.mthero-kpis span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#A8C6DE;font-weight:600}
+.mthero-kpis b{font-size:26px;font-family:"Bricolage Grotesque",sans-serif;font-weight:600;color:#fff;line-height:1.1}
+.mtbtns{display:flex;gap:8px;flex-wrap:wrap}
+.mtbtns .btn{background:#fff;color:#123A5C}
+.mtbtns .btn.ghost{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.45)}
+.mtsplit{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:14px 0 10px;background:#EDF1F5}
+.mtsplit i{display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden}
+.mt-defs-inline{margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+.mtcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(335px,1fr));gap:12px;margin-bottom:12px}
+.mtcard{background:#fff;border:1px solid #E7ECF2;border-radius:10px;padding:14px 16px;min-width:0}
+.mtcard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.mtcard-top b{font-size:15px;color:#22374B}
+.mtcard-top small{color:#93A1AE;font-size:11px}
+.mtcard-met{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0 10px}
+.mtcard-met div{display:flex;flex-direction:column;gap:2px}
+.mtcard-met span{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:#93A1AE;font-weight:600}
+.mtcard-met b{font-size:14.5px;color:#2E5C8A}
+.mtcard-met small{color:#93A1AE;font-size:10px}
+.mtcard-cost{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed #E3EAF1;padding-top:10px;gap:8px}
+.mtcard-cost b{font-size:19px;color:#1F3F5C;font-family:"Bricolage Grotesque",sans-serif}
+.mtcard-cost small{color:#7C8A99;font-size:11px}
+.mtcard-acts{display:flex;gap:6px;margin-top:10px}
+.mtchip{font-size:10.5px;padding:3px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+.mtchip.ok{background:#E7F4EC;color:#2F7A4F}
+.mtchip.bientot{background:#FDF1DC;color:#9A6212}
+.mtchip.retard{background:#FBE7E4;color:#A03B2C}
+.mttot{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  background:#EEF4F9;border:1px solid #D6E2EE;border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.mttot span{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#5D7B96;font-weight:600}
+.mttot b{font-size:18px;color:#1F3F5C;font-family:"Bricolage Grotesque",sans-serif}
+.mtbox details summary{list-style:none}
+.mtbox details summary::-webkit-details-marker{display:none}
+.mtbox details summary:before{content:"▸ ";color:#2E5C8A}
+.mtbox details[open] summary:before{content:"▾ "}
+.mtbox summary{font-size:15px;font-weight:600;color:#22374B;cursor:pointer;padding:2px 0}
+@media(max-width:720px){.mthero-kpis b{font-size:22px}.mtcards{grid-template-columns:1fr}}
 @media(max-width:640px){.dcplate{width:74px;flex:0 0 74px}.dcrow b{width:80px}.dcrow small{display:none}}
 </style>
 <style>
@@ -314,19 +357,33 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
   </div>
 
   <div class="page" id="p-maintenance">
-    <div class="head"><div><h1>Maintenance</h1><p>Kilométrage, carburant et pièces de rechange, camion par camion</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div class="mthero">
+      <div><h1>Maintenance &amp; coûts</h1>
+        <p>Carburant, pièces de rechange, kilométrage et consommation — camion par camion</p></div>
+      <div class="mthero-kpis">
+        <div><span>Coût total</span><b id="mt-h-total">—</b></div>
+        <div><span>Coût au km</span><b id="mt-h-km">—</b></div>
+        <div><span>Consommation</span><b id="mt-h-conso">—</b></div>
+      </div>
+      <div class="mtbtns">
         <button class="btn" id="mt-fuel-btn">+ Plein de carburant</button>
-        <button class="btn ghost" id="mt-part-btn">+ Pièce / réparation</button></div></div>
-    <div class="mdash" id="mt-kpis"></div>
-    <div class="box mt-help"><h2>Comment lire ces chiffres</h2>
-      <div class="mt-defs">
-        <div><b>Kilométrage</b><span>Compteur du camion, en km (fiche du camion ou dernier plein).</span></div>
-        <div><b>Carburant</b><span>Litres achetés et montant payé, d’après les pleins enregistrés.</span></div>
-        <div><b>Consommation</b><span>Litres ÷ km parcourus × 100 = L/100 km, calculée entre le premier et le dernier plein.</span></div>
-        <div><b>Pièces de rechange</b><span>Nombre de pièces / réparations enregistrées et leur coût.</span></div>
-        <div><b>Coût</b><span>Carburant + pièces. « Coût au km » = coût total ÷ km parcourus.</span></div>
-      </div></div>
+        <button class="btn ghost" id="mt-part-btn">+ Pièce / réparation</button></div>
+    </div>
+
+    <div class="box">
+      <h2>Répartition des coûts</h2>
+      <p class="sub" id="mt-split-sub">Carburant et pièces sur la flotte</p>
+      <div class="mtsplit" id="mt-split"></div>
+      <div class="dleg2" id="mt-split-leg"></div>
+      <div class="mt-defs mt-defs-inline">
+        <div><b>Kilométrage</b><span>compteur du camion, en km</span></div>
+        <div><b>Carburant</b><span>litres achetés + montant payé</span></div>
+        <div><b>Consommation</b><span>litres ÷ km parcourus × 100</span></div>
+        <div><b>Pièces</b><span>pièces / réparations enregistrées</span></div>
+        <div><b>Coût</b><span>carburant + pièces ; au km = ÷ km parcourus</span></div>
+      </div>
+    </div>
+
     <div class="box" id="mt-fuel-box" style="display:none"><h2>Nouveau plein</h2><form class="form" id="mt-fuel-form">
       <label>Camion<select id="mt-f-truck"></select></label>
       <label>Date<input id="mt-f-date" type="date" required></label>
@@ -334,6 +391,7 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
       <label>Prix total (MAD)<input id="mt-f-price" type="number" min="0" step="0.01" required></label>
       <label>Kilométrage<input id="mt-f-km" type="number" min="0" required></label>
       <button class="btn" type="submit">Enregistrer le plein</button></form></div>
+
     <div class="box" id="mt-part-box" style="display:none"><h2>Pièce / réparation</h2><form class="form" id="mt-part-form">
       <label>Camion<select id="mt-p-truck"></select></label>
       <label>Date<input id="mt-p-date" type="date" required></label>
@@ -342,14 +400,16 @@ nav a.on{background:#007DB8;color:#fff;border-left-color:#00567F}
       <label>Coût (MAD)<input id="mt-p-cost" type="number" min="0" step="0.01" required></label>
       <label>Kilométrage<input id="mt-p-km" type="number" min="0"></label>
       <button class="btn" type="submit">Enregistrer</button></form></div>
-    <div class="box"><h2>Par camion</h2><p class="sub">Une ligne par camion · la dernière ligne bleue donne le total de la flotte</p>
-      <div class="mtable"><table><thead><tr><th>Camion</th><th>Kilométrage</th><th>Carburant</th><th>Consommation</th>
-        <th>Coût carburant</th><th>Pièces de rechange</th><th>Coût total</th><th>Coût / km</th><th>Entretien</th><th>Actions</th></tr></thead>
-        <tbody id="mt-body"></tbody><tfoot id="mt-foot"></tfoot></table></div></div>
-    <div class="box"><h2>Derniers pleins de carburant</h2><p class="sub">Chaque plein enregistré · supprimable</p>
-      <div class="mtable"><table><thead><tr><th>Date</th><th>Camion</th><th>Litres</th><th>Prix payé</th><th>Kilométrage</th><th></th></tr></thead><tbody id="mt-fuels"></tbody></table></div></div>
-    <div class="box"><h2>Dernières pièces de rechange</h2><p class="sub">Pièces et réparations · supprimables</p>
-      <div class="mtable"><table><thead><tr><th>Date</th><th>Camion</th><th>Désignation</th><th>Qté</th><th>Coût</th><th>Kilométrage</th><th></th></tr></thead><tbody id="mt-parts"></tbody></table></div></div>
+
+    <div class="mtcards" id="mt-cards"></div>
+    <div id="mt-total"></div>
+
+    <div class="box mtbox"><details open><summary>Derniers pleins de carburant</summary>
+      <div class="mtable"><table><thead><tr><th>Date</th><th>Camion</th><th>Litres</th><th>Prix payé</th><th>Kilométrage</th><th></th></tr></thead><tbody id="mt-fuels"></tbody></table></div>
+    </details></div>
+    <div class="box mtbox"><details><summary>Dernières pièces de rechange</summary>
+      <div class="mtable"><table><thead><tr><th>Date</th><th>Camion</th><th>Désignation</th><th>Qté</th><th>Coût</th><th>Kilométrage</th><th></th></tr></thead><tbody id="mt-parts"></tbody></table></div>
+    </details></div>
   </div>
 
   <div class="page" id="p-facturation">

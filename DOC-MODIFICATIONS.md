@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.18)
+# TMS — Documentation des modifications (version 2.1.19)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -275,6 +275,31 @@ Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) 
 
 ---
 
+## 0 vicies. Version 2.1.19 — nouvelle identité visuelle de la page Maintenance
+
+La page abandonne le style « grille de cartes + tableau dense » (type Power BI) pour une fiche
+d'atelier plus lisible :
+
+1. **Bandeau dégradé bleu nuit** (haut de page) : le titre et **les 3 chiffres qui comptent**
+   — coût total (MAD), coût au kilomètre (MAD/km), consommation (L/100) — plus les boutons
+   « + Plein de carburant » et « + Pièce / réparation ».
+2. **Répartition des coûts** : une seule barre horizontale 100 % (carburant bleu / pièces orange)
+   avec les montants, les pourcentages et les litres ; sous la barre, les **5 définitions**
+   (kilométrage, carburant, consommation, pièces, coût) en une phrase chacune.
+3. **Une fiche par camion** (et non plus un tableau de 10 colonnes) : plaque + type + pastille
+   d'entretien (à jour / bientôt / en retard), puis kilométrage, carburant (litres, nombre de pleins,
+   prix moyen au litre), consommation (L/100 et km de référence), une mini-barre carburant/pièces,
+   le **coût total** et le **coût au km**, enfin les boutons « + Plein » / « + Pièce ».
+4. **Bandeau « TOTAL FLOTTE »** : kilométrage, litres et pleins, consommation, coût carburant,
+   pièces et coût total — la synthèse en une ligne.
+5. **Historiques repliables** : « Derniers pleins de carburant » (ouvert) et
+   « Dernières pièces de rechange » (replié), chaque ligne supprimable.
+
+Fini la jauge circulaire, les barres par camion de la version précédente et le tableau à rallonge :
+tout est sur des fiches, avec les mêmes chiffres et les mêmes saisies.
+
+---
+
 ## 0 undevicies. Version 2.1.18 — page **Maintenance** clarifiée (km, carburant, consommation, pièces, coût)
 
 La page était surchargée (jauge, répartition, deux courbes hebdomadaires, chiffres sans explication).
@@ -482,7 +507,7 @@ Si vous modifiez un fichier du dossier `frontend/` ou `backend/` :
 .venv/bin/python scripts/build_single.py
 ```
 
-Résultat : `tms-single.py` (≈ 469 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
+Résultat : `tms-single.py` (≈ 472 Ko) recréé et vérifié (il doit compiler). C'est la seule « compilation » nécessaire — pas de node, pas de webpack, pas de pip.
 
 > Depuis VS Code : tâche **« 🧱 9 · Reconstruire le fichier unique »** (Ctrl+Shift+P → *Run Task*).
 

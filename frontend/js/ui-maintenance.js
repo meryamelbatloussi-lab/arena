@@ -47,77 +47,76 @@
              coutKm: kmSuivis > 0 ? (cFuel + cParts) / kmSuivis : null };
   }
 
-  /* ---------------- 1. cartes de synthèse ---------------- */
-  function kpis() {
-    const host = $("mt-kpis");
-    if (!host) return;
-    const s = MT.summary, T = totals();
-    const card = (t, v, sub) => `<div class="dcard"><div class="dcap">${t}</div><div class="dnum">${v}</div><div class="dsub">${sub || ""}</div></div>`;
-
-    // coût par camion : carburant (bleu) + pièces (orange), barres empilées
-    const rows = [...s].sort((a, b) => ((b.fuel_cost || 0) + (b.parts_cost || 0)) - ((a.fuel_cost || 0) + (a.parts_cost || 0)));
-    const maxCout = Math.max(...rows.map(x => (x.fuel_cost || 0) + (x.parts_cost || 0)), 1);
-    const bars = rows.map(x => {
-      const cf = x.fuel_cost || 0, cp = x.parts_cost || 0;
-      return `<div class="dcrow"><span class="dcplate">${esc(x.plate)}</span>
-        <span class="dcbar"><i style="width:${(cf / maxCout * 100).toFixed(1)}%;background:#3E9FB8"></i><i style="width:${(cp / maxCout * 100).toFixed(1)}%;background:#E9A23B"></i></span>
-        <b>${madI(cf + cp)}</b>
-        <small>${x.cost_per_km != null ? nb2(x.cost_per_km) + " MAD/km" : "—"}</small></div>`;
-    }).join("");
-
-    host.innerHTML = [
-      card("Kilométrage flotte", nb(T.km) + " km", s.length + " camions · compteur au dernier relevé"),
-      card("Carburant", nb(T.litres) + " L", T.nFuel + " plein(s) · " + madI(T.cFuel)),
-      card("Consommation moyenne", T.conso != null ? nb(T.conso) + " L/100" : "—",
-           T.kmSuivis ? "sur " + nb(T.kmSuivis) + " km parcourus" : "aucun plein enregistré"),
-      card("Pièces de rechange", madI(T.cParts), T.nParts + " pièce(s) / réparation(s)"),
-      card("Coût total", madI(T.total), "carburant " + madI(T.cFuel) + " + pièces " + madI(T.cParts)),
-      card("Coût au kilomètre", T.coutKm != null ? nb2(T.coutKm) + " MAD" : "—",
-           T.kmSuivis ? "coût total ÷ " + nb(T.kmSuivis) + " km" : "—"),
-      `<div class="dcard wc"><div class="dcap">Coût par camion</div>
-        <div class="dsub">carburant + pièces · ${rows.length} camions · total ${madI(T.total)}</div>
-        <div class="dleg2"><span><i style="background:#3E9FB8"></i>Carburant</span><span><i style="background:#E9A23B"></i>Pièces / entretien</span></div>
-        ${bars || '<p class="empty">Aucun coût enregistré.</p>'}</div>`,
-    ].join("");
+  /* ---------------- 1. bandeau : les 3 chiffres essentiels ---------------- */
+  function hero(T) {
+    const set = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+    set("mt-h-total", madI(T.total));
+    set("mt-h-km", T.coutKm != null ? nb2(T.coutKm) + " MAD" : "—");
+    set("mt-h-conso", T.conso != null ? nb(T.conso) + " L/100" : "—");
   }
 
-  /* ---------------- 2. tableau par camion (+ ligne de total) ---------------- */
-  function truckRow(x) {
-    const d = days(x.service);
-    const ent = x.service ? `${dFR(x.service)}${d !== null ? (d < 0 ? " · en retard" : d <= 30 ? " · bientôt" : "") : ""}` : "—";
+  /* ---------------- 2. répartition carburant / pièces ---------------- */
+  function split(T) {
+    const host = $("mt-split"), leg = $("mt-split-leg"), sub = $("mt-split-sub");
+    if (!host) return;
+    const tot = T.total || 0;
+    const pc = tot > 0 ? T.cFuel / tot * 100 : 0;
+    const pp = tot > 0 ? T.cParts / tot * 100 : 0;
+    host.innerHTML = tot > 0
+      ? `<i style="width:${pc.toFixed(1)}%;background:#1E5A8A">${pc >= 18 ? "Carburant " + Math.round(pc) + "%" : ""}</i>
+         <i style="width:${pp.toFixed(1)}%;background:#E9A23B">${pp >= 18 ? "Pièces " + Math.round(pp) + "%" : ""}</i>`
+      : `<i style="width:100%;background:#EDF1F5"></i>`;
+    if (leg) leg.innerHTML = `
+      <span><i style="background:#1E5A8A"></i>Carburant · ${madI(T.cFuel)} (${Math.round(pc)}%) · ${nb(T.litres)} L</span>
+      <span><i style="background:#E9A23B"></i>Pièces · ${madI(T.cParts)} (${Math.round(pp)}%) · ${T.nParts} pièce(s)</span>`;
+    if (sub) sub.textContent = `${MT.summary.length} camions · ${nb(T.km)} km au compteur · coût total ${madI(T.total)}`;
+  }
+
+  /* ---------------- 3. une fiche par camion ---------------- */
+  function truckCard(x) {
     const total = (x.fuel_cost || 0) + (x.parts_cost || 0);
-    return `<tr>
-      <td><b>${esc(x.plate)}</b><br><small>${esc(x.type || "")}</small></td>
-      <td>${nb(x.km)} km</td>
-      <td>${nb(x.fuel_liters)} L<br><small>${x.fuel_count} plein(s)</small></td>
-      <td>${x.conso != null ? "<b>" + nb(x.conso) + " L/100</b>" : "<small>—</small>"}
-          <br><small>${x.km_parcourus ? "sur " + nb(x.km_parcourus) + " km" : "pas assez de pleins"}</small></td>
-      <td>${mad(x.fuel_cost)}${x.price_avg != null ? `<br><small>${nb2(x.price_avg)} MAD/L</small>` : ""}</td>
-      <td>${x.parts_count || 0} pièce(s)<br><small>${mad(x.parts_cost)}</small></td>
-      <td><b>${mad(total)}</b></td>
-      <td>${x.cost_per_km != null ? nb2(x.cost_per_km) + " MAD/km" : "—"}</td>
-      <td><small>${ent}</small></td>
-      <td class="vacts">
+    const d = days(x.service);
+    const chip = !x.service ? "" : d < 0 ? `<span class="mtchip retard">Entretien en retard</span>`
+      : d <= 30 ? `<span class="mtchip bientot">Entretien bientôt</span>`
+      : `<span class="mtchip ok">Entretien ${dFR(x.service)}</span>`;
+    const pc = total > 0 ? (x.fuel_cost || 0) / total * 100 : 0;
+    return `<div class="mtcard">
+      <div class="mtcard-top"><div><b>${esc(x.plate)}</b><br><small>${esc(x.type || "")}</small></div>${chip}</div>
+      <div class="mtcard-met">
+        <div><span>Kilométrage</span><b>${nb(x.km)} km</b></div>
+        <div><span>Carburant</span><b>${nb(x.fuel_liters)} L</b><small>${x.fuel_count} plein(s)${x.price_avg != null ? " · " + nb2(x.price_avg) + " MAD/L" : ""}</small></div>
+        <div><span>Consommation</span><b>${x.conso != null ? nb(x.conso) + " L/100" : "—"}</b><small>${x.km_parcourus ? "sur " + nb(x.km_parcourus) + " km" : "pas assez de pleins"}</small></div>
+      </div>
+      <div class="dcbar" style="margin:6px 0 12px"><i style="width:${pc.toFixed(1)}%;background:#1E5A8A"></i><i style="width:${(100 - pc).toFixed(1)}%;background:#E9A23B"></i></div>
+      <div class="mtcard-cost">
+        <div><b>${mad(total)}</b><br><small>${mad(x.fuel_cost)} carburant · ${mad(x.parts_cost)} pièces (${x.parts_count || 0})</small></div>
+        <div style="text-align:right"><b>${x.cost_per_km != null ? nb2(x.cost_per_km) : "—"}</b><br><small>MAD / km</small></div>
+      </div>
+      <div class="mtcard-acts">
         <button class="btn ghost mini" data-mfuel="${x.truck_id}">+ Plein</button>
         <button class="btn ghost mini" data-mpart="${x.truck_id}">+ Pièce</button>
-      </td></tr>`;
+      </div></div>`;
   }
 
-  function totalRow() {
-    const foot = $("mt-foot");
-    if (!foot) return;
-    const s = MT.summary, T = totals();
-    if (!s.length) { foot.innerHTML = ""; return; }
-    foot.innerHTML = `<tr class="mt-total">
-      <td><b>TOTAL FLOTTE</b><br><small>${s.length} camions</small></td>
-      <td><b>${nb(T.km)} km</b></td>
-      <td><b>${nb(T.litres)} L</b><br><small>${T.nFuel} pleins</small></td>
-      <td><b>${T.conso != null ? nb(T.conso) + " L/100" : "—"}</b><br><small>${T.kmSuivis ? "sur " + nb(T.kmSuivis) + " km" : "—"}</small></td>
-      <td><b>${mad(T.cFuel)}</b></td>
-      <td><b>${T.nParts} pièce(s)</b><br><small>${mad(T.cParts)}</small></td>
-      <td><b>${mad(T.total)}</b></td>
-      <td><b>${T.coutKm != null ? nb2(T.coutKm) + " MAD/km" : "—"}</b></td>
-      <td colspan="2"><small>carburant + pièces</small></td></tr>`;
+  function cards() {
+    const host = $("mt-cards");
+    if (!host) return;
+    host.innerHTML = MT.summary.length ? MT.summary.map(truckCard).join("")
+      : '<p class="empty">Aucun camion dans la flotte.</p>';
+  }
+
+  /* ---------------- 4. bandeau total flotte ---------------- */
+  function totalBar(T) {
+    const host = $("mt-total");
+    if (!host) return;
+    host.innerHTML = MT.summary.length ? `<div class="mttot">
+      <span>TOTAL FLOTTE · ${MT.summary.length} camions</span>
+      <b>${nb(T.km)} km</b>
+      <b>${nb(T.litres)} L · ${T.nFuel} pleins</b>
+      <b>${T.conso != null ? nb(T.conso) + " L/100" : "—"}</b>
+      <b>${madI(T.cFuel)} carburant</b>
+      <b>${T.nParts} pièces · ${madI(T.cParts)}</b>
+      <b>${madI(T.total)}</b></div>` : "";
   }
 
   /* ---------------- 5. historiques ---------------- */
@@ -135,11 +134,9 @@
   }
 
   function renderMaint() {
-    if (!$("mt-body")) return;
-    kpis();
-    $("mt-body").innerHTML = MT.summary.length ? MT.summary.map(truckRow).join("")
-      : '<tr><td colspan="10" class="empty">Aucun camion dans la flotte.</td></tr>';
-    totalRow();
+    if (!$("mt-cards")) return;
+    const T = totals();
+    hero(T); split(T); cards(); totalBar(T);
     lists();
     document.querySelectorAll("[data-mfuel]").forEach(b => b.onclick = () => openFuel(+b.dataset.mfuel));
     document.querySelectorAll("[data-mpart]").forEach(b => b.onclick = () => openPart(+b.dataset.mpart));

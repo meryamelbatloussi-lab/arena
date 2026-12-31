@@ -209,13 +209,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   {
     win.go("maintenance");
     await sleep(1200);
-    const rows = win.document.querySelectorAll("#mt-body tr").length;
-    const cards = win.document.querySelectorAll("#mt-kpis .dcard").length;
-    const nums = win.document.querySelectorAll("#mt-kpis .dnum").length;
+    const cards = win.document.querySelectorAll("#mt-cards .mtcard").length;
+    const heroNums = [...win.document.querySelectorAll(".mthero-kpis b")].map(b => b.textContent.trim());
+    const splitBars = win.document.querySelectorAll("#mt-split i").length;
     const defs = win.document.querySelectorAll(".mt-defs div").length;
-    const foot = win.document.querySelectorAll("#mt-foot tr").length;
-    const head = win.document.querySelectorAll("#p-maintenance thead th").length;
-    const dashTxt = (win.document.getElementById("mt-kpis").textContent || "").replace(/\s+/g, " ").trim();
+    const totalBar = win.document.querySelectorAll("#mt-total .mttot").length;
+    const totalsTxt = (win.document.getElementById("mt-total").textContent || "").replace(/\s+/g, " ");
+    const heroTxt = heroNums.join(" | ");
     win.document.querySelector("#mt-fuel-btn").click();
     const formVisible = win.document.querySelector("#mt-fuel-box").style.display === "block";
     const before = win.document.querySelectorAll("#mt-fuels tr").length;
@@ -226,15 +226,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     win.document.querySelector("#mt-fuel-form").dispatchEvent(new win.Event("submit"));
     await sleep(1200);
     const after = win.document.querySelectorAll("#mt-fuels tr").length;
-    say("maintenance           :", rows, "camions | formulaire :", formVisible,
+    say("maintenance           :", cards, "fiches camion | formulaire :", formVisible,
         "| plein ajouté :", after > before, before, "->", after, "|", win.document.getElementById("toast").textContent);
-    const costRows = win.document.querySelectorAll("#mt-kpis .dcrow").length;
-    say("synthèse maintenance  :", cards, "cartes |", nums, "chiffres | définitions :", defs,
-        "| total flotte :", foot === 1, "| colonnes :", head,
-        "| conso :", /CONSOMMATION MOYENNE/i.test(dashTxt), "| coût/km :", /COÛT AU KILOMÈTRE/i.test(dashTxt));
-    say("coûts                 :", /CARBURANT/i.test(dashTxt), "/", /PIÈCES DE RECHANGE/i.test(dashTxt), "/",
-        /COÛT TOTAL/i.test(dashTxt), "| camions en barres :", costRows,
-        "| une barre par camion :", costRows === ev("trucks.length"));
+    say("synthèse maintenance  :", heroNums.length, "chiffres =", heroTxt,
+        "| répartition :", splitBars === 2, "| définitions :", defs,
+        "| total flotte :", totalBar === 1 && /TOTAL FLOTTE/.test(totalsTxt),
+        "| conso + coût/km :", /L\/100/.test(heroTxt) && /MAD/.test(heroTxt));
   }
 
   // --- recherche dans la flotte et chez les chauffeurs ---
