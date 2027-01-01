@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.24)
+# TMS — Documentation des modifications (version 2.1.25)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -272,6 +272,16 @@ Et un **panneau « Coût par camion »** :
 - en sous-titre : la **moyenne par camion**.
 
 Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) que vous enregistrez : la mise à jour est immédiate. Rien d'autre n'a été modifié.
+
+---
+
+## 0 servicies. Version 2.1.25 — Maintenance : bandeau à la couleur du menu
+
+- Le bandeau « Maintenance & coûts » n'est plus bleu marine foncé : il reprend le **bleu du bouton
+  « Maintenance » du menu** (`#007DB8`), avec un dégradé léger `#0071A6 → #007DB8 → #0B8FCB`
+  et une ombre assortie.
+- **Seule cette couleur a changé** : disposition, cartes, recherche, formulaires et fiches camion
+  sont identiques à la 2.1.24.
 
 ---
 
