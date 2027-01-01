@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-VERSION = "2.1.25-single"
+VERSION = "2.1.26-single"
 HERE = Path(__file__).resolve().parent
 
 # Lancement sans fenetre noire (pythonw.exe sous Windows) : stdout/stderr valent None.
@@ -96,15 +96,24 @@ def open_admin():
 # --------------------------------------------------------------------------
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE, pw TEXT, role TEXT, name TEXT, driver_id INTEGER);
-CREATE TABLE IF NOT EXISTS trucks(id INTEGER PRIMARY KEY, plate TEXT UNIQUE NOT NULL, type TEXT, km INTEGER DEFAULT 0, service TEXT, ins TEXT, photo TEXT);
-CREATE TABLE IF NOT EXISTS drivers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, tel TEXT, permis TEXT, exp TEXT, note REAL DEFAULT 0, since INTEGER, truck_id INTEGER REFERENCES trucks(id), photo TEXT);
-CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, client TEXT NOT NULL, origin TEXT, dest TEXT, load TEXT, dur REAL DEFAULT 2, status TEXT DEFAULT 'a_affecter', deadline TEXT);
-CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, order_id INTEGER, truck_id INTEGER REFERENCES trucks(id), driver_id INTEGER, day TEXT, origin TEXT, dest TEXT, s REAL, e REAL, status TEXT DEFAULT 'planifie', client TEXT, load TEXT);
-CREATE TABLE IF NOT EXISTS invoices(n TEXT PRIMARY KEY, client TEXT, type TEXT, amt REAL, date TEXT, due TEXT, paid INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, truck_id INTEGER, driver_id INTEGER, type TEXT, text TEXT, date TEXT, resolved INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS positions(id INTEGER PRIMARY KEY, truck_id INTEGER, lat REAL, lng REAL, speed REAL, ts TEXT);
-CREATE TABLE IF NOT EXISTS fuel(id INTEGER PRIMARY KEY, truck_id INTEGER REFERENCES trucks(id), date TEXT, liters REAL, price REAL, km INTEGER, note TEXT);
-CREATE TABLE IF NOT EXISTS parts(id INTEGER PRIMARY KEY, truck_id INTEGER REFERENCES trucks(id), date TEXT, name TEXT, qty INTEGER DEFAULT 1, cost REAL, km INTEGER, note TEXT);
+CREATE TABLE IF NOT EXISTS trucks(id INTEGER PRIMARY KEY, plate TEXT UNIQUE NOT NULL, type TEXT, km INTEGER DEFAULT 0, service TEXT, ins TEXT, photo TEXT, tonnage REAL,
+  vt TEXT, is_demo INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS drivers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, tel TEXT, permis TEXT, exp TEXT, note REAL DEFAULT 0, since INTEGER,
+  truck_id INTEGER REFERENCES trucks(id), photo TEXT, is_demo INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, client TEXT NOT NULL, origin TEXT, dest TEXT, load TEXT, dur REAL DEFAULT 2, status TEXT DEFAULT 'a_affecter',
+  deadline TEXT, is_demo INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY, order_id INTEGER, truck_id INTEGER REFERENCES trucks(id), driver_id INTEGER, day TEXT, origin TEXT, dest TEXT,
+  s REAL, e REAL, status TEXT DEFAULT 'planifie', client TEXT, load TEXT, km INTEGER, late_min INTEGER,
+  is_demo INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS invoices(n TEXT PRIMARY KEY, client TEXT, type TEXT, amt REAL, date TEXT, due TEXT, paid INTEGER DEFAULT 0,
+  paid_date TEXT, order_id INTEGER, is_demo INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS incidents(id INTEGER PRIMARY KEY, truck_id INTEGER, driver_id INTEGER, type TEXT, text TEXT, date TEXT, resolved INTEGER DEFAULT 0,
+  is_demo INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS positions(id INTEGER PRIMARY KEY, truck_id INTEGER, lat REAL, lng REAL, speed REAL, ts TEXT, is_demo INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS fuel(id INTEGER PRIMARY KEY, truck_id INTEGER REFERENCES trucks(id), date TEXT, liters REAL, price REAL, km INTEGER, note TEXT,
+  is_demo INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS parts(id INTEGER PRIMARY KEY, truck_id INTEGER REFERENCES trucks(id), date TEXT, name TEXT, qty INTEGER DEFAULT 1, cost REAL, km INTEGER,
+  note TEXT, supplier TEXT, kind TEXT, is_demo INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS ix_fuel ON fuel(truck_id, date);
 CREATE INDEX IF NOT EXISTS ix_parts ON parts(truck_id, date);
 CREATE INDEX IF NOT EXISTS ix_pos ON positions(truck_id, ts);
@@ -114,7 +123,17 @@ CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
 
 # colonnes ajoutees apres la premiere version : on complete les bases existantes
 MIGRATIONS = [("orders", "deadline", "TEXT"), ("trips", "driver_id", "INTEGER"),
-              ("incidents", "driver_id", "INTEGER"), ("trucks", "tonnage", "REAL")]
+              ("incidents", "driver_id", "INTEGER"), ("trucks", "tonnage", "REAL"),
+              # 2.1.26 : marquage de la demo + tracabilite (factures, pieces, km, visite technique)
+              ("trucks", "vt", "TEXT"), ("trucks", "is_demo", "INTEGER DEFAULT 0"),
+              ("drivers", "is_demo", "INTEGER DEFAULT 0"), ("orders", "is_demo", "INTEGER DEFAULT 0"),
+              ("trips", "km", "INTEGER"), ("trips", "late_min", "INTEGER"),
+              ("trips", "is_demo", "INTEGER DEFAULT 0"),
+              ("invoices", "paid_date", "TEXT"), ("invoices", "order_id", "INTEGER"),
+              ("invoices", "is_demo", "INTEGER DEFAULT 0"),
+              ("incidents", "is_demo", "INTEGER DEFAULT 0"), ("fuel", "is_demo", "INTEGER DEFAULT 0"),
+              ("parts", "supplier", "TEXT"), ("parts", "kind", "TEXT"),
+              ("parts", "is_demo", "INTEGER DEFAULT 0"), ("positions", "is_demo", "INTEGER DEFAULT 0")]
 
 
 def migrate(c):
@@ -759,6 +778,28 @@ def add_invoice(m, data, user):
       (n, text(data, "client"), text(data, "type"), number(data, "amt", gt=0), d(0),
        d(integer(data, "due_days", 30))), commit=True)
     return 201, {"n": n}
+
+
+@route("GET", r"/api/stats/monthly")
+def stats_monthly(m, data, user):
+    """CA facture (HT) et ponctualite reels, 6 derniers mois (tableau de bord)."""
+    need(user, *STAFF_ROLES)
+    today = dt.date.today()
+    out = []
+    for i in range(5, -1, -1):
+        y, mo = divmod((today.month - 1) - i, 12)
+        start = dt.date(today.year + y, mo + 1, 1)
+        nxt = dt.date(start.year + (1 if start.month == 12 else 0),
+                      1 if start.month == 12 else start.month + 1, 1)
+        a, b = start.isoformat(), nxt.isoformat()
+        ca = q("SELECT COALESCE(SUM(amt),0) c, COUNT(*) n FROM invoices WHERE date>=? AND date<?",
+               (a, b), one=True)
+        tr = q("SELECT COUNT(*) n, SUM(COALESCE(late_min,0)>0) late FROM trips "
+               "WHERE day>=? AND day<? AND status IN ('livre','retard')", (a, b), one=True)
+        done, late = tr["n"] or 0, tr["late"] or 0
+        out.append({"m": start.strftime("%Y-%m"), "ca": round(ca["c"]), "invoices": ca["n"],
+                    "trips": done, "ontime": round((done - late) * 100 / done) if done else None})
+    return out
 
 
 @route("POST", r"/api/invoices/([^/]+)/pay")

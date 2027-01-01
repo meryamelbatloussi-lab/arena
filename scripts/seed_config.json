@@ -1,0 +1,73 @@
+{
+  "_comment": "Paramètres du jeu de démonstration TMS — modifiables sans toucher au script.",
+  "seed": 20261224,
+  "months": 12,
+  "future_days": 14,
+
+  "trips_per_week": [5, 6],
+  "sunday_ratio": 0.2,
+  "holiday_ratio": 0.3,
+
+  "rate_per_km": {
+    "fourgon": [5, 6],
+    "porteur": [7, 9],
+    "plateau": [8, 10],
+    "benne": [6, 8],
+    "semi": [9, 11],
+    "frigo": [11, 13],
+    "citerne": [12, 14],
+    "porte-engin": [15, 18]
+  },
+  "min_course": {
+    "fourgon": 350,
+    "porteur": 700,
+    "plateau": 800,
+    "benne": 700,
+    "semi": 1200,
+    "frigo": 1400,
+    "citerne": 1500,
+    "porte-engin": 1800
+  },
+
+  "conso_l100": {
+    "fourgon": [11, 13],
+    "porteur": [24, 27],
+    "plateau": [28, 32],
+    "frigo": [30, 34],
+    "semi": [32, 36],
+    "citerne": [33, 37],
+    "benne": [35, 40],
+    "porte-engin": [38, 42]
+  },
+  "fuel_fill_km": {
+    "default": [700, 1200],
+    "fourgon": [450, 700]
+  },
+  "fuel_price_mad": [10.0, 12.0],
+
+  "maintenance": {
+    "oil_km": [20000, 25000],
+    "tyres_km": [35000, 45000],
+    "brakes_km": [55000, 70000],
+    "visit_km": 100000
+  },
+
+  "punctuality": {
+    "late_rate": [0.08, 0.12],
+    "improving": true
+  },
+
+  "payments": {
+    "on_time": 0.70,
+    "late_1_30": 0.20,
+    "late_31_60": 0.08,
+    "unpaid": 0.02
+  },
+
+  "seasonality": {
+    "agrumes": {"months": [11, 12, 1, 2, 3], "factor": 1.35},
+    "ramadan_factor": 0.75,
+    "avant_aid_factor": 1.25,
+    "aout_factor": 0.9
+  }
+}

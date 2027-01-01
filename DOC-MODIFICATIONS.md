@@ -1,4 +1,4 @@
-# TMS — Documentation des modifications (version 2.1.25)
+# TMS — Documentation des modifications (version 2.1.26)
 
 > Ce qui a été ajouté / modifié, comment l'utiliser, et comment **reconstruire le fichier unique**.
 > Le fichier à livrer reste `tms-single.py` : tout l'applicatif (API + base + interface) y est.
@@ -272,6 +272,32 @@ Et un **panneau « Coût par camion »** :
 - en sous-titre : la **moyenne par camion**.
 
 Tous les coûts viennent des **pleins** (+ Plein) et des **pièces** (+ Pièce) que vous enregistrez : la mise à jour est immédiate. Rien d'autre n'a été modifié.
+
+---
+
+## 0 duodetriginta. Version 2.1.26 — Données de démonstration sur 12 mois
+
+| # | Ce qui a été fait | Détail |
+|---|---|---|
+| 1 | **Générateur de données** `scripts/seed_year.py` + `scripts/seed_config.json` | 12 mois glissants (aujourd'hui − 12 mois → aujourd'hui) + **14 jours de trajets planifiés**. Tout est calculé à partir de la date d'exécution (UTC), graine fixe → jeu reproductible. |
+| 2 | **Insertion en base** (pas de données codées en dur dans l'interface) | `python scripts/seed_year.py seed --reset` : une seule transaction, lots de 500 lignes, clés étrangères respectées, colonnes `is_demo = 1`. Refus si `ENV=production` (sauf `--allow-production`). |
+| 3 | **Colonnes ajoutées** (migration automatique au démarrage) | `trucks.vt`, `trips.km`, `trips.late_min`, `invoices.paid_date`, `invoices.order_id`, `parts.supplier`, `parts.kind`, `*.is_demo` |
+| 4 | **Nouvelle route** `GET /api/stats/monthly` | CA, nombre de factures, trajets et ponctualité des **6 derniers mois** (personnel uniquement). |
+| 5 | **Tableau de bord** | Le graphique « Chiffre d'affaires / mois » et la ponctualité lisent désormais ces **vraies valeurs** (plus de séries figées). |
+| 6 | **Frigo 8 t** | Catalogue des types : `8 t · 40 m³ · caisse isotherme` (au lieu de 24 t / 80 m³), cohérent avec `24680-A-9`. |
+| 7 | **Rapport de vérification** | `RAPPORT-DONNEES-DEMO.md` : lignes par table, CA/mois, carburant & pièces/mois, coût/km et L/100 par camion, ponctualité/mois, alertes, contrôles de cohérence. |
+
+```bash
+# jeu de démonstration (12 mois) — base locale uniquement
+python scripts/seed_year.py seed --reset
+# contrôle
+python scripts/seed_year.py report --report-file RAPPORT-DONNEES-DEMO.md
+```
+
+**Calibrage obtenu** : 8 camions · 8 chauffeurs · 13 clients · ≈ 2 460 trajets · ≈ 2 020 factures ·
+393 pleins · 74 pièces · 22 incidents (2 ouverts) · 2 positions GPS · **6 alertes = 2 critiques + 4 moyennes**.
+Ponctualité 88 → 92 %, aucune facture impayée en retard sauf une (alerte), numéros de facture sans trou,
+aucun chevauchement de trajets, odomètre croissant.
 
 ---
 

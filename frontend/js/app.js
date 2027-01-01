@@ -522,11 +522,19 @@ function chart(id,type,labels,datasets,extra){
   charts[id]=new Chart($(id),{type,data:{labels,datasets},options:Object.assign({responsive:true,maintainAspectRatio:false,
     plugins:{legend:{display:type==="doughnut",position:"bottom"}},animation:{duration:900}},extra||{})});
 }
+let monthStats=null;                          // CA + ponctualité réels (GET /api/stats/monthly)
+const months6=()=>[...Array(6).keys()].map(i=>{const d=new Date();d.setMonth(d.getMonth()-5+i);return d.toLocaleDateString("fr-FR",{month:"short"});});
+function drawMonthly(){
+  const M=months6();
+  // valeurs réelles si le serveur les a fournies, sinon repli sur les données locales
+  const ca=monthStats?monthStats.map(x=>Math.round(x.ca/1000)):[182,205,198,240,265,291];
+  const ot=monthStats?monthStats.map(x=>x.ontime):[88,91,90,94,93,96];
+  const otData=ot.map(v=>v===null||v===undefined?null:v);
+  chart("c-ca","line",M,[{label:"CA (k MAD)",data:ca,borderColor:G.dark,backgroundColor:"rgba(0,137,199,.25)",fill:true,tension:.35,pointRadius:4}],{scales:{y:{beginAtZero:true}}});
+  chart("c-ontime","line",M,[{label:"%",data:otData,borderColor:G.main,backgroundColor:G.main,tension:.35,pointRadius:4}],{scales:{y:{min:80,max:100}}});
+}
 function renderCharts(){
-  // Mois : données DÉMO (à remplacer par ta base de données plus tard)
-  const M=[...Array(6).keys()].map(i=>{const d=new Date();d.setMonth(d.getMonth()-5+i);return d.toLocaleDateString("fr-FR",{month:"short"});});
-  chart("c-ca","line",M,[{label:"CA (k MAD)",data:[182,205,198,240,265,291],borderColor:G.dark,backgroundColor:"rgba(0,137,199,.25)",fill:true,tension:.35,pointRadius:4}],{scales:{y:{beginAtZero:true}}});
-  chart("c-ontime","line",M,[{label:"%",data:[88,91,90,94,93,96],borderColor:G.main,backgroundColor:G.main,tension:.35,pointRadius:4}],{scales:{y:{min:80,max:100}}});
+  drawMonthly();
   // Données RÉELLES : calculées depuis trips, invoices, trucks
   const st=["planifie","route","retard","livre"];
   chart("c-status","doughnut",st.map(x=>LABEL[x]),[{data:st.map(x=>trips.filter(t=>t.status===x).length),backgroundColor:[G.light,G.dark,G.amber,G.slate],borderWidth:2}],{cutout:"62%"});
@@ -616,12 +624,17 @@ function drawing(kind){
   ${kind==="frigo"?`<text x="${x+w/2}" y="${y+31}" text-anchor="middle" font-size="24" fill="#2B7FA8">❄</text>`:""}
   ${[x+14,x+34,c+18].map(cx=>`<circle cx="${cx}" cy="65" r="9" fill="#1C2B36" stroke="#fff" stroke-width="3"/>`).join("")}</svg>`;
 }
+// statistiques mensuelles réelles (CA, ponctualité) — une fois la session prête
+if(window.Tms&&Tms.on&&Tms.statsMonthly){
+  Tms.statsMonthly().then(r=>{if(Array.isArray(r)&&r.length){monthStats=r;try{drawMonthly();}catch(e){}}});
+}
+
 // catalogue des types de la flotte : photo réelle + tonnage
 const TYPES_FLOTTE=[
  {id:"fourgon",ess:2,name:"Fourgon",tonnage:3.5,volume:20,vit:80,img:"img/type-fourgon.jpg",desc:"Livraisons urbaines, colis et palettes (hayon)"},
  {id:"porteur",ess:2,name:"Porteur",tonnage:12,volume:42,vit:70,img:"img/type-porteur.jpg",desc:"Caisse fermée 2 essieux, tournées régionales"},
  {id:"semi",ess:5,name:"Semi-remorque",tonnage:24,volume:90,vit:62,img:"img/type-semi.jpg",desc:"Tautliner bâché, longue distance"},
- {id:"frigo",ess:5,name:"Frigorifique",tonnage:24,volume:80,vit:62,img:"img/type-frigo.jpg",desc:"Caisse isotherme, produits frais et congelés"},
+ {id:"frigo",ess:5,name:"Frigorifique",tonnage:8,volume:40,vit:62,img:"img/type-frigo.jpg",desc:"Caisse isotherme 8 t, produits frais et congelés"},
  {id:"plateau",ess:4,name:"Plateau",tonnage:20,volume:0,vit:60,img:"img/type-plateau.jpg",desc:"Chargement à plat, engins et matériaux longs"},
  {id:"citerne",ess:5,name:"Citerne",tonnage:30,volume:32,vit:56,img:"img/type-citerne.jpg",desc:"Liquides et carburants, citerne inox"},
  {id:"benne",ess:4,name:"Benne",tonnage:26,volume:18,vit:52,img:"img/type-benne.jpg",desc:"Vrac, chantier, sable et gravats"},

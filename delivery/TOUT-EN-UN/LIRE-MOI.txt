@@ -1,6 +1,6 @@
 ============================================================
-  TMS 2.1.24  -  TOUT EN UN
-  (application + carte + votre base tms.db dans le meme dossier)
+  TMS 2.1.26  -  TOUT EN UN
+  (application + carte + la base tms.db DEJA REMPLIE, dans le meme dossier)
 ============================================================
 
 DEMARRER
@@ -28,7 +28,9 @@ VOTRE BASE, OU ELLE EST
 VOTRE BASE
   tms.db  =  toutes vos donnees (camions, chauffeurs, commandes,
               trajets, factures, carburant, pieces, incidents, comptes).
-  Il est cree automatiquement au premier demarrage (donnees de demonstration).
+  Celle livree ici contient 12 mois de donnees de demonstration
+  (8 camions, 8 chauffeurs, 13 clients, ~2 460 trajets, ~2 020 factures).
+  Details et controles : RAPPORT-DONNEES-DEMO.md (dans ce dossier).
   Gardez-le dans ce dossier et ne le renommez jamais.
   Pour changer d'ordinateur : copiez TOUT le dossier.
 
@@ -52,6 +54,7 @@ FICHIERS
   ARRETER-TMS.bat       Arreter
   sauvegarde-tms.bat    Copie de securite
   tms-single.py         L'application (backend + interface)
-  tms.db                Votre base de donnees
+  tms.db                Votre base de donnees (remplie : 12 mois de demo)
+  RAPPORT-DONNEES-DEMO.md  Ce que contient la base (chiffres et controles)
   LIRE-MOI.txt          Ce fichier
 ============================================================

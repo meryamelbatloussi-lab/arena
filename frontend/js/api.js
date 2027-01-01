@@ -234,6 +234,10 @@ window.Tms = (function () {
     async payInvoice(n) {
       return this.req(`/invoices/${encodeURIComponent(n)}/pay`, { method: "POST" });
     },
+    /* CA facturé + ponctualité réels des 6 derniers mois (tableau de bord) */
+    async statsMonthly() {
+      try { return await this.req("/stats/monthly"); } catch (e) { return null; }
+    },
 
     async createDriver({ name, tel, permis, exp, truckId }) {
       return this.req("/drivers", { method: "POST", body: {
